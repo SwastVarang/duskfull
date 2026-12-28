@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "DUSKFALL Dev Server",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8080"],
+      "cwd": "C:\\Users\\Marlo\\Downloads\\duskfall-crazygames",
+      "port": 8080
+    }
+  ]
+}
