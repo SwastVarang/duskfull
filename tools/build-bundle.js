@@ -291,7 +291,7 @@ updateThermites(t) {
       let d = Math.hypot(b.body.position.x - e.x, b.body.position.y - e.y);
       if (d > reach) continue;
       let w = 1 - d / reach;
-      let base = b.material === "steel" ? 102 : b.material === "concrete" ? 62 : 42;
+      let base = b.material === "steel" ? 150 : b.material === "concrete" ? 95 : 70;
       b.heat = Math.min(1, b.heat + 3 * t);
       b.frozen = Math.max(0, b.frozen - t * 3);
       b.burning = Math.max(b.burning, 5);
@@ -396,7 +396,7 @@ fireEMP(t, a) {
     O.default.Sleeping.set(b.body, false);
     hit.push(b);
     let falloff = 1 - (d / radius) * 0.6;
-    if (b.material === "steel") this.world.damageBlock(b, (b.maxHp * 0.3 + 16) * falloff * power * (b.frozen > 0 ? 2.2 : 1), x, y, false);
+    if (b.material === "steel") this.world.damageBlock(b, (b.maxHp * 0.42 + 20) * falloff * power * (b.frozen > 0 ? 2.2 : 1), x, y, false);
     else if (b.material === "glass") this.world.damageBlock(b, 36 * falloff * power * (b.frozen > 0 ? 1.8 : 1), x, y, false);
     else this.world.damageBlock(b, 8 * falloff * power, x, y, false);
     if (Math.random() < 0.4) {
@@ -1498,6 +1498,133 @@ dfBlockShade(t, a, l, i, e) {
 }
 `;
 insertBefore("block shade method", "drawLavaPools(t,a){for(let e of a.lavaPools)", BLOCK_SHADE_METHOD);
+
+/* ================================================================== */
+/* 9. DURABILITY REWORK: buildings should bruise, crack, then fall —   */
+/*    not evaporate. HP tiers up, global damage tempered, impact and  */
+/*    tilt-cascade tuned down, fire/lava given time to matter.        */
+/* ================================================================== */
+console.log("[9] durability rework (HP tiers, impact/tilt/fire/lava tuning, facade damage)");
+
+// 9a. Material HP tiers + brittleness (Vt). Glass stays fragile, less absurd.
+replaceOnce("hp concrete", "density:.0046,friction:.92,restitution:.02,maxHp:86", "density:.0046,friction:.92,restitution:.02,maxHp:150");
+replaceOnce("hp glass", "density:.0019,friction:.52,restitution:.12,maxHp:26", "density:.0019,friction:.52,restitution:.12,maxHp:48");
+replaceOnce("hp steel", "density:.0085,friction:.88,restitution:.03,maxHp:185", "density:.0085,friction:.88,restitution:.03,maxHp:320");
+replaceOnce("hp fuel", "density:.0048,friction:.7,restitution:.08,maxHp:30", "density:.0048,friction:.7,restitution:.08,maxHp:55");
+replaceOnce("glass damageScale", "damageScale:1.6}", "damageScale:1.25}");
+replaceOnce("fuel damageScale", "damageScale:1.4}", "damageScale:1.15}");
+
+// 9b. Global damage tempering inside damageBlock (every source: blasts,
+//     lava, beams, impacts) — weapons keep their relative feel, numbers
+//     were simply tuned for the old tiny HP pools.
+replaceOnce(
+  "global damage temper",
+  "let u=Vt[t.material],l=t.frozen>.2?2.4:1,i=a*u.damageScale*l;",
+  "let u=Vt[t.material],l=t.frozen>.2?2.4:1,i=a*u.damageScale*l*.62;"
+);
+
+// 9c. Impact damage: only real falls hurt (was: any bump over 4.4 units).
+replaceOnce(
+  "impact damage A",
+  "(l-4.4)*2.5*Math.min(2.8,Math.sqrt(h/Math.max(.5,i)))",
+  "Math.max(0,l-7.5)*1.6*Math.min(2.8,Math.sqrt(h/Math.max(.5,i)))"
+);
+replaceOnce(
+  "impact damage B",
+  "(l-4.4)*2.5*Math.min(2.8,Math.sqrt(i/Math.max(.5,h)))",
+  "Math.max(0,l-7.5)*1.6*Math.min(2.8,Math.sqrt(i/Math.max(.5,h)))"
+);
+
+// 9d. Tilt cascade: leaning buildings creak and shed chips — they do not
+//     dice-roll away 62% of a block per check (the old lava death spiral).
+replaceOnce(
+  "tilt cascade tune",
+  'if(g>.34&&Math.abs(n.body.velocity.y)<1.1&&n.floorIndex>=1&&!n.body.isSleeping&&Math.random()<.09){this.damageBlock(n,n.maxHp*.62,n.body.position.x,n.body.position.y,!0),this.particles.emitShards(n.body.position.x,n.body.position.y,"#ffb870",4,!0),Math.random()<.35&&this.emitDemolitionDust(n.body.position.x,n.body.position.y,.5);continue}',
+  'if(g>.52&&Math.abs(n.body.velocity.y)<1.1&&n.floorIndex>=1&&!n.body.isSleeping&&Math.random()<.022){this.damageBlock(n,n.maxHp*.3,n.body.position.x,n.body.position.y,!0),this.particles.emitShards(n.body.position.x,n.body.position.y,"#ffb870",4,!0),Math.random()<.35&&this.emitDemolitionDust(n.body.position.x,n.body.position.y,.5);continue}'
+);
+
+// 9e. Fire & lava: spread slower over a smaller radius, burns shorter,
+//     lava contact damage readable instead of instant.
+replaceOnce(
+  "lava contact tune",
+  "r.burning=Math.max(r.burning,4),r.heat=Math.min(1,r.heat+t*2.4),this.world.damageBlock(r,38*e.temp*t",
+  "r.burning=Math.max(r.burning,2.5),r.heat=Math.min(1,r.heat+t*1.8),this.world.damageBlock(r,30*e.temp*t"
+);
+replaceOnce(
+  "fire spread timing",
+  "n.fireSpreadTimer=1.4+Math.random()*1.2",
+  "n.fireSpreadTimer=2+Math.random()*1.5"
+);
+replaceOnce(
+  "fire spread reach",
+  "<76){c.burning=4+Math.random()*4,c.heat=Math.max(c.heat,.35);break}",
+  "<64){c.burning=3+Math.random()*3,c.heat=Math.max(c.heat,.35);break}"
+);
+replaceOnce(
+  "blast ignition chance",
+  'b>.45&&Math.random()<.42&&f.material!=="glass"',
+  'b>.5&&Math.random()<.3&&f.material!=="glass"'
+);
+replaceOnce(
+  "blast ignition duration",
+  "(f.burning=Math.max(f.burning,4+Math.random()*6))",
+  "(f.burning=Math.max(f.burning,3+Math.random()*4))"
+);
+
+// 9f. Railgun must still pierce the tougher tiers.
+replaceOnce(
+  "nuke damage",
+  "damage:240*a,shake:32",
+  "damage:420*a,shake:32"
+);
+replaceOnce(
+  "railgun damage",
+  "this.world.damageBlock(r,145*this.blastMultiplier,t,e,!1)",
+  "this.world.damageBlock(r,260*this.blastMultiplier,t,e,!1)"
+);
+
+// 9g. Progressive facade damage: intact buildings used to look pristine
+//     until the fracture pop. Now scorch + cracks accumulate with HP loss.
+replaceOnce(
+  "facade damage hook",
+  "t.drawImage(i.interior,i.minX,i.minY),t.drawImage(i.front,i.minX,i.minY))}",
+  "t.drawImage(i.interior,i.minX,i.minY),t.drawImage(i.front,i.minX,i.minY),this.dfFacadeDamage(t,r,u,i))}"
+);
+
+const FACADE_DAMAGE_METHOD = `
+dfFacadeDamage(t, bld, blocks, cache) {
+  let dmg = 0;
+  for (let b of blocks) dmg += 1 - Math.max(0, b.hp / b.maxHp);
+  dmg /= Math.max(1, blocks.length);
+  if (dmg < 0.2) return;
+  let a = Math.min(0.85, (dmg - 0.2) * 1.7);
+  let h = (bld.id * 2654435761) >>> 0;
+  let rnd = function () { h = (h * 1664525 + 1013904223) >>> 0; return h / 4294967296; };
+  t.save();
+  t.beginPath();
+  t.rect(cache.minX + 8, cache.minY + 8, cache.w - 16, cache.h - 16);
+  t.clip();
+  t.fillStyle = "rgba(18,10,16," + (a * 0.5).toFixed(3) + ")";
+  for (let i = 0; i < 4; i++) {
+    let x = cache.minX + 16 + rnd() * (cache.w - 32), y = cache.minY + 14 + rnd() * (cache.h - 28);
+    t.beginPath();
+    t.ellipse(x, y, 7 + rnd() * 15, 5 + rnd() * 11, rnd() * 3, 0, Math.PI * 2);
+    t.fill();
+  }
+  t.strokeStyle = "rgba(12,6,14," + a.toFixed(3) + ")";
+  t.lineWidth = 1.6;
+  for (let i = 0; i < 3; i++) {
+    let x = cache.minX + rnd() * cache.w, y = cache.minY + rnd() * cache.h * 0.5;
+    t.beginPath();
+    t.moveTo(x, y);
+    let cx = x, cy = y;
+    for (let k = 0; k < 4; k++) { cx += (rnd() - 0.5) * 44; cy += 12 + rnd() * 22; t.lineTo(cx, cy); }
+    t.stroke();
+  }
+  t.restore();
+}
+`;
+insertBefore("facade damage method", "drawLavaPools(t,a){for(let e of a.lavaPools)", FACADE_DAMAGE_METHOD);
 
 /* ================================================================== */
 /* WRITE + VERIFY                                                      */

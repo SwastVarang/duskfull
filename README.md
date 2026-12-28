@@ -27,7 +27,7 @@ with a **patch-based build** rather than a normal source tree:
 | Piece | Role |
 | --- | --- |
 | `assets/index-4934a88.js.original` | Pristine upstream bundle. **Never edit.** Build input. |
-| `tools/build-bundle.js` | The only supported way to change game code. Applies 123 asserted patches to the original, syntax-checks the result as an ES module, and only then writes `assets/index-4934a88.js`. If any anchor is missing/duplicated the build aborts and leaves the shipped bundle untouched. |
+| `tools/build-bundle.js` | The only supported way to change game code. Applies 142 asserted patches to the original, syntax-checks the result as an ES module, and only then writes `assets/index-4934a88.js`. If any anchor is missing/duplicated the build aborts and leaves the shipped bundle untouched. |
 | `assets/index-4934a88.js` | Built output — what `index.html` loads. Never hand-edit; rebuild instead. |
 | `enhance.js` | Runtime layer (pedestrians, alarm FX, vignette/grain, embers) drawn on an overlay canvas via the `window.__DUSKFALL__` hooks (`onFrame(payload)`, `onBlast(x, y, r, info)`) that `build-bundle.js` injects into the bundle. Plus the kid layer (below). |
 | `enhance.css` | Storybook toy UI overrides (matte plum panels, chunky cream buttons, Baloo 2 type), loaded after the bundle CSS. |
@@ -84,6 +84,28 @@ with a rich, saturated destruction-sandbox look:
   after the first shot, **WOW!** milestone badges, **COMBO x10!** callouts,
   and a one-time **NEW TOY!** badge when a new weapon becomes affordable —
   guided discovery without overwhelming.
+
+### Durability model (reworked)
+
+Buildings used to be glass: tiny HP pools meant a little lava cascaded into a
+total collapse. The model now (builder section 9):
+
+- **HP tiers**: concrete 150, glass 48, steel 320, fuel 55 (glass keeps its
+  brittleness at 1.25× damage taken; frozen blocks still shatter at 2.2× net).
+- **Global damage ×0.62** inside `damageBlock` — every source (blasts, lava,
+  beams, impacts) tempered uniformly; %-based attacks (railgun, lightning)
+  re-scaled to match.
+- **Impact damage** only above velocity 7.5 (was 4.4): normal topples no
+  longer chunk blocks; collapses still hurt at terminal speeds.
+- **Tilt cascade** gentled: lean threshold 0.52 (was 0.34), proc chance
+  2.2% (was 9%), severity 30% maxHp (was 62%).
+- **Fire/lava**: lava contact 30 dps for ~8 s of grace on concrete, shorter
+  burns, slower/narrower fire spread, rarer blast ignition.
+- **Progressive facade damage**: intact buildings now show scorch and cracks
+  as average block HP falls, instead of looking pristine until they pop.
+
+Result: tap → bruise/crack/scorch; sustained fire → structural failure;
+big weapons (nuke, railgun, thermite vs steel) still finish the job.
 
 ## Suggested next steps
 
