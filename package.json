@@ -1,0 +1,17 @@
+{
+  "name": "duskfall",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DUSKFALL — 2D skyline destruction sandbox (CrazyGames). Static site; the game bundle is built by tools/build-bundle.js.",
+  "scripts": {
+    "start": "node tools/serve.js",
+    "build": "node tools/build-bundle.js",
+    "check": "node tools/build-bundle.js --check && node --check enhance.js && node --check tools/serve.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

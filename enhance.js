@@ -10,6 +10,9 @@
  * Adds: a living street (pedestrians with panic AI), a city alarm that
  * reacts to real destruction, cinematic vignette + film grain, ambient
  * embers in a burning skyline, and a non-blocking first-minute hint.
+ *
+ * Kid layer: a big visual TAP! cue for first-time (pre-reading) players,
+ * confetti celebrations on blasts, and WOW! milestone badges.
  */
 (function () {
   'use strict';
@@ -25,12 +28,21 @@
   const CIV_COUNT = 22;
   const EMBER_COUNT = 34;
   const MAX_BLASTS = 10;
+  const CONFETTI_COLORS = ['#d98a68', '#e5c07b', '#8fa3b8', '#a8b89a', '#c99fa3', '#efe3c8', '#b5543f', '#d9c9a3'];
+  const MILESTONES = [
+    { pct: 15, word: 'WOW!', color: '#d99a68' },
+    { pct: 35, word: 'AMAZING!', color: '#a8b89a' },
+    { pct: 55, word: 'SUPER!', color: '#d3a0a0' },
+    { pct: 75, word: 'INCREDIBLE!', color: '#e0c084' },
+    { pct: 90, word: 'SO CLOSE!', color: '#93a9c4' },
+    { pct: 100, word: 'YOU DID IT!', color: '#d99a68' }
+  ];
 
   const SHIRT_COLORS = [
-    '#ff9468', '#ffd166', '#6ec6ff', '#7bd88f', '#c79bff',
-    '#ff9bb3', '#5fd6c8', '#ffe08a', '#ff7a66', '#9ad0ff', '#f6a04d'
+    '#d98a68', '#e0c084', '#7d9bb3', '#93a87e', '#b08bb0',
+    '#d3a0a0', '#7fb3a8', '#e6d3a3', '#cc7a63', '#93a9c4', '#d9a05f'
   ];
-  const PANTS_COLORS = ['#2a2338', '#33283f', '#232a42', '#2f2a3a', '#1f2638'];
+  const PANTS_COLORS = ['#33302b', '#3a332b', '#2b3038', '#38312a', '#26221f'];
   const HAIR_COLORS = ['#2a1a14', '#4a2c1c', '#1b1b26', '#6b4a2a', '#d9b380', '#a24a2a', '#101018'];
   const SKIN_COLORS = ['#f2c49b', '#d9a074', '#b97b52', '#8a5a3c', '#ffd9b8', '#e8b088'];
 
@@ -51,7 +63,14 @@
     alarmPulse: 0,
     alarmPhase: 0,
     hintDismissed: false,
-    firstShotAt: 0
+    confetti: [],
+    rings: [],
+    lastWowAt: 0,
+    comboMark: 0,
+    unlockShown: false,
+    milestoneIdx: -1,
+    firstBlastDone: false,
+    dockBounced: false
   };
 
   let appEl = null;
@@ -60,6 +79,10 @@
   let ctx = null;
   let hintEl = null;
   let alarmEl = null;
+  let tapcueEl = null;
+  let wowEl = null;
+  let wowWordEl = null;
+  let wowTimer = 0;
   let grainPattern = null;
   let grainTile = null;
 
@@ -70,14 +93,18 @@
   let alarmVigGrad = null;
   let beaconRedGrad = null;
   let beaconBlueGrad = null;
+  let cloudShadowGrad = null;
 
   let grainFrame = 0;
-  let frameCount = 0;
   let avgFps = 60;
   let lastTick = 0;
   let lastSimFrameAt = 0;
   let booted = false;
   let simTime = 0;
+  let lastHintDisplay = null;
+  let lastTapDisplay = null;
+  let lastWowDisplay = null;
+  let lastAlarmShown = null;
 
   /* ------------------------------------------------------------------ */
   /* HOOKS (installed immediately so the module bundle can call them)    */
@@ -98,6 +125,22 @@
     if (state.blasts.length > MAX_BLASTS) state.blasts.shift();
     if (r >= 115 || meta.big || meta.nuclear) {
       state.alarmPulse = Math.max(state.alarmPulse, r >= 330 ? 0.95 : 0.62);
+    }
+    if (r >= 90) spawnConfetti(x, y, Math.min(26, 10 + ((r / 14) | 0)), 'world');
+    if (r >= 115) spawnDust(x, Math.min(y + r * 0.55, 792), 5, 'world');
+    if (r >= 60) {
+      state.rings.push({
+        x: x, y: y,
+        r1: Math.min(520, r * 1.6),
+        age: 0, life: 0.45,
+        color: meta.nuclear ? '#ffd94d' : meta.electric ? '#aee6ff' : meta.big ? '#d9a960' : '#fff3dc'
+      });
+      if (state.rings.length > 8) state.rings.shift();
+    }
+    if (!state.firstBlastDone) {
+      state.firstBlastDone = true;
+      dismissHint();
+      bounceDockSoon();
     }
   };
 
@@ -145,7 +188,7 @@
   function resize() {
     vw = Math.max(1, window.innerWidth || 1);
     vh = Math.max(1, window.innerHeight || 1);
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, vw * vh > 2400000 ? 1.5 : 1.75);
     if (overlay) {
       overlay.width = Math.max(1, Math.floor(vw * dpr));
       overlay.height = Math.max(1, Math.floor(vh * dpr));
@@ -181,6 +224,10 @@
     beaconBlueGrad.addColorStop(0, 'rgba(70,140,255,0.5)');
     beaconBlueGrad.addColorStop(0.45, 'rgba(60,124,255,0.16)');
     beaconBlueGrad.addColorStop(1, 'rgba(60,124,255,0)');
+    // Soft cloud-shadow blob (drawn squashed and drifting in tick).
+    cloudShadowGrad = ctx.createRadialGradient(0, 0, 8, 0, 0, 220);
+    cloudShadowGrad.addColorStop(0, 'rgba(18,12,36,0.55)');
+    cloudShadowGrad.addColorStop(1, 'rgba(18,12,36,0)');
   }
 
   /* ------------------------------------------------------------------ */
@@ -192,26 +239,43 @@
     style.textContent = [
       '#df-hint{position:fixed;left:50%;top:max(54px,calc(env(safe-area-inset-top,0px) + 48px));transform:translate(-50%,-6px);z-index:18;pointer-events:none;',
       'display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px);padding:8px 16px;border-radius:999px;',
-      'background:linear-gradient(180deg,rgba(26,16,44,.88),rgba(14,9,26,.9));border:1px solid rgba(255,205,140,.34);',
-      'box-shadow:0 10px 34px rgba(0,0,0,.45),0 0 28px -12px rgba(255,160,90,.55);',
-      'color:#f8efe6;font-size:12px;font-weight:700;letter-spacing:.02em;white-space:nowrap;',
+      'background:rgba(40,35,30,.93);border:1px solid rgba(214,196,166,.35);',
+      'box-shadow:0 10px 28px rgba(24,19,14,.45);',
+      'color:#f3ead9;font-size:12px;font-weight:700;letter-spacing:.02em;white-space:nowrap;',
       'opacity:0;transition:opacity .45s ease,transform .45s cubic-bezier(.2,.8,.2,1);font-family:inherit}',
       '#df-hint.show{opacity:1;transform:translate(-50%,0)}',
-      '#df-hint .df-dot{width:8px;height:8px;border-radius:50%;background:#ffb15c;box-shadow:0 0 10px #ff9d52,0 0 20px rgba(255,140,70,.7);flex:0 0 auto;animation:dfDot 1.4s ease-in-out infinite}',
-      '#df-hint b{color:#ffe2ab;font-weight:800}',
+      '#df-hint .df-dot{width:8px;height:8px;border-radius:50%;background:#d9a960;flex:0 0 auto;animation:dfDot 1.4s ease-in-out infinite}',
+      '#df-hint b{color:#ecdcbd;font-weight:800}',
       '#df-hint .df-sep{opacity:.35}',
       '@keyframes dfDot{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.62);opacity:.55}}',
       '#df-alarm{position:fixed;left:max(10px,env(safe-area-inset-left,0px));top:max(54px,calc(env(safe-area-inset-top,0px) + 48px));z-index:18;pointer-events:none;',
       'display:flex;align-items:center;gap:7px;padding:5px 12px 5px 10px;border-radius:999px;',
-      'background:rgba(44,9,14,.82);border:1px solid rgba(255,96,76,.55);color:#ffc0b3;',
+      'background:rgba(52,34,30,.92);border:1px solid rgba(217,169,116,.45);color:#ecd9c4;',
       'font-size:10px;font-weight:800;letter-spacing:.11em;text-transform:uppercase;',
-      'box-shadow:0 6px 22px rgba(0,0,0,.4),0 0 22px -8px rgba(255,70,50,.65);',
+      'box-shadow:0 6px 20px rgba(24,19,14,.4);',
       'opacity:0;transform:translateY(-4px);transition:opacity .35s ease,transform .35s ease}',
       '#df-alarm.show{opacity:1;transform:translateY(0)}',
-      '#df-alarm .df-alm-dot{width:7px;height:7px;border-radius:50%;background:#ff5a44;box-shadow:0 0 9px #ff4b36;animation:dfAlm .7s steps(2,start) infinite}',
+      '#df-alarm .df-alm-dot{width:7px;height:7px;border-radius:50%;background:#d97b5c;animation:dfAlm .7s steps(2,start) infinite}',
       '@keyframes dfAlm{0%{opacity:1}100%{opacity:.25}}',
       '@media (max-width:700px){#df-hint{font-size:11px;padding:7px 12px;gap:7px;top:max(50px,calc(env(safe-area-inset-top,0px) + 44px))}#df-hint .df-long{display:none}#df-alarm{font-size:9px;padding:4px 9px 4px 8px;top:max(52px,calc(env(safe-area-inset-top,0px) + 46px))}}',
-      '@media (prefers-reduced-motion:reduce){#df-hint .df-dot,#df-alarm .df-alm-dot{animation:none}}'
+      '@media (prefers-reduced-motion:reduce){#df-hint .df-dot,#df-alarm .df-alm-dot{animation:none}}',
+      '#df-tapcue{position:fixed;left:50%;top:41%;transform:translate(-50%,-50%);z-index:19;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:8px;opacity:0;transition:opacity .35s ease}',
+      '#df-tapcue.show{opacity:1}',
+      '#df-tapcue .df-tap-word{background:#efe3c8;border:3px solid #6b5138;border-radius:999px;color:#4a3826;font-size:clamp(22px,5vw,32px);font-weight:800;letter-spacing:.04em;line-height:1;padding:7px 22px 9px;transform:rotate(-3deg);box-shadow:0 5px 0 rgba(74,56,38,.5);animation:dfTapBob .9s ease-in-out infinite alternate}',
+      '#df-tapcue .df-tap-core{position:relative;width:104px;height:104px;display:grid;place-items:center}',
+      '#df-tapcue .df-tap-pad{width:82px;height:82px;border-radius:50%;background:#f7efe0;border:4px solid #bc6a4b;box-shadow:0 6px 0 rgba(120,70,45,.4);display:grid;place-items:center}',
+      '#df-tapcue .df-ring{position:absolute;inset:6px;border:4px solid rgba(217,169,116,.75);border-radius:50%;animation:dfRing 1.4s ease-out infinite}',
+      '#df-tapcue .df-ring2{animation-delay:.7s}',
+      '#df-tapcue .df-tap-arrow{animation:dfTapArrow .8s ease-in-out infinite alternate}',
+      '@keyframes dfRing{0%{transform:scale(.6);opacity:0}25%{opacity:.9}100%{transform:scale(1.3);opacity:0}}',
+      '@keyframes dfTapBob{from{transform:rotate(-3deg) translateY(0)}to{transform:rotate(-3deg) translateY(-6px)}}',
+      '@keyframes dfTapArrow{from{transform:translateY(0)}to{transform:translateY(9px)}}',
+      '#df-wow{position:fixed;left:50%;top:16%;z-index:19;pointer-events:none;display:flex;align-items:center;gap:10px;padding:8px 30px 11px;border-radius:999px;background:var(--df-wow-c,#d9a960);border:4px solid #f7efe0;box-shadow:0 14px 34px rgba(30,24,18,.4),inset 0 -6px 0 rgba(74,56,38,.15);color:#43331f;font-size:clamp(27px,6.5vw,44px);font-weight:800;line-height:1;letter-spacing:.02em;white-space:nowrap;opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(-4deg)}',
+      '#df-wow.show{animation:dfWowPop 1.9s cubic-bezier(.2,.9,.3,1.15) forwards}',
+      '#df-wow .df-wow-star{flex:0 0 auto;animation:dfStarSpin 5s linear infinite}',
+      '@keyframes dfWowPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-10deg)}16%{opacity:1;transform:translate(-50%,-50%) scale(1.14) rotate(2deg)}27%{transform:translate(-50%,-50%) scale(1) rotate(-3deg)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-62%) scale(.92) rotate(-3deg)}}',
+      '@keyframes dfStarSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}',
+      '@media (prefers-reduced-motion:reduce){#df-tapcue .df-ring,#df-tapcue .df-tap-word,#df-tapcue .df-tap-arrow,#df-wow .df-wow-star{animation:none}#df-wow.show{animation:none;opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-3deg)}}'
     ].join('');
     if (!document.getElementById('df-fx-css')) document.head.appendChild(style);
 
@@ -233,9 +297,37 @@
     alarmEl.innerHTML = '<span class="df-alm-dot"></span><span>Evacuation alert</span>';
     appEl.appendChild(alarmEl);
 
+    // Visual-only first-tap cue (pre-readers): pulsing tap pad + arrow, no text gate.
+    tapcueEl = document.createElement('div');
+    tapcueEl.id = 'df-tapcue';
+    tapcueEl.setAttribute('aria-hidden', 'true');
+    tapcueEl.innerHTML =
+      '<div class="df-tap-word">TAP!</div>' +
+      '<div class="df-tap-core">' +
+      '<span class="df-ring"></span><span class="df-ring df-ring2"></span>' +
+      '<div class="df-tap-pad"><svg width="52" height="52" viewBox="0 0 48 48" aria-hidden="true">' +
+      '<circle cx="24" cy="24" r="15" fill="none" stroke="#bc6a4b" stroke-width="3" stroke-dasharray="5 6" stroke-linecap="round"/>' +
+      '<circle cx="24" cy="24" r="7.5" fill="#bc6a4b"/>' +
+      '<path d="M24 4v5M24 39v5M4 24h5M39 24h5" stroke="#d9a960" stroke-width="3.5" stroke-linecap="round"/>' +
+      '</svg></div></div>' +
+      '<svg class="df-tap-arrow" width="44" height="28" viewBox="0 0 40 26" aria-hidden="true">' +
+      '<path d="M4 4h32l-16 18z" fill="#d9a960" stroke="#6b5138" stroke-width="3" stroke-linejoin="round"/></svg>';
+    appEl.appendChild(tapcueEl);
+
+    wowEl = document.createElement('div');
+    wowEl.id = 'df-wow';
+    wowEl.setAttribute('aria-hidden', 'true');
+    wowEl.innerHTML =
+      '<svg class="df-wow-star" width="34" height="34" viewBox="0 0 24 24" aria-hidden="true">' +
+      '<path d="M12 1.8l3.1 6.7 7.3.8-5.4 5 1.4 7.2L12 17.9l-6.4 3.6L7 14.3 1.6 9.3l7.3-.8z" fill="#f7efe0" stroke="#6b5138" stroke-width="1.2" stroke-linejoin="round"/></svg>' +
+      '<span id="df-wow-word">WOW!</span>';
+    appEl.appendChild(wowEl);
+    wowWordEl = wowEl.querySelector('#df-wow-word');
+
     // Show the hint once the game loop is pushing frames (bundle present).
     setTimeout(function () {
       if (!state.hintDismissed && state.frame && hintEl) hintEl.classList.add('show');
+      if (!state.hintDismissed && state.frame && tapcueEl) tapcueEl.classList.add('show');
     }, 650);
   }
 
@@ -243,10 +335,205 @@
     if (state.hintDismissed) return;
     state.hintDismissed = true;
     if (hintEl) hintEl.classList.remove('show');
+    if (tapcueEl) tapcueEl.classList.remove('show');
   }
 
   function onGlobalPointerDown(ev) {
     if (ev.target === canvas) dismissHint();
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* KID LAYER: dock bounce, WOW! badges, confetti                      */
+  /* ------------------------------------------------------------------ */
+  function bounceDockSoon() {
+    let tries = 0;
+    (function attempt() {
+      const dock = document.querySelector('.bottom-dock');
+      if (dock && !state.dockBounced) {
+        state.dockBounced = true;
+        dock.classList.add('df-dock-bounce');
+        setTimeout(function () { dock.classList.remove('df-dock-bounce'); }, 1000);
+      } else if (tries++ < 24) {
+        setTimeout(attempt, 120);
+      }
+    })();
+  }
+
+  function showWow(word, color) {
+    if (!wowEl || !wowWordEl) return;
+    state.lastWowAt = performance.now();
+    wowWordEl.textContent = word;
+    wowEl.style.setProperty('--df-wow-c', color);
+    wowEl.classList.remove('show');
+    void wowEl.offsetWidth;
+    wowEl.classList.add('show');
+    clearTimeout(wowTimer);
+    wowTimer = setTimeout(function () { wowEl.classList.remove('show'); }, REDUCED_MOTION ? 1500 : 1900);
+  }
+
+  function checkMilestones(frame) {
+    const pct = frame.destructionPct || 0;
+    if (pct < 4) state.milestoneIdx = -1;
+    while (state.milestoneIdx + 1 < MILESTONES.length && pct >= MILESTONES[state.milestoneIdx + 1].pct) {
+      state.milestoneIdx++;
+      const m = MILESTONES[state.milestoneIdx];
+      showWow(m.word, m.color);
+      confettiRain();
+    }
+  }
+
+  function checkCombo(frame) {
+    const combo = frame.combo || 0;
+    if (combo < 5) state.comboMark = 0;
+    const mark = Math.floor(combo / 10) * 10;
+    if (mark >= 10 && mark > state.comboMark && performance.now() - state.lastWowAt > 1700) {
+      state.comboMark = mark;
+      showWow('COMBO x' + mark + '!', '#b78bff');
+    }
+  }
+
+  // One gentle "you can afford a new toy" moment (thermite-tier unlock).
+  function checkUnlock(frame) {
+    if (state.unlockShown) return;
+    if ((frame.dollars || 0) >= 18e6 && performance.now() - state.lastWowAt > 1700) {
+      state.unlockShown = true;
+      showWow('NEW TOY!', '#7be495');
+    }
+  }
+
+  function spawnConfetti(x, y, n, space) {
+    if (REDUCED_MOTION) return;
+    let count = n;
+    if (avgFps < 38) count = Math.max(1, Math.ceil(n * 0.45));
+    else if (avgFps < 50) count = Math.max(1, Math.ceil(n * 0.7));
+    for (let i = 0; i < count; i++) {
+      state.confetti.push({
+        x: x, y: y,
+        vx: (Math.random() - 0.5) * (space === 'screen' ? 90 : 320),
+        vy: space === 'screen' ? 30 + Math.random() * 110 : -(110 + Math.random() * 230),
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 14,
+        w: 5 + Math.random() * 6,
+        h: 3 + Math.random() * 4,
+        color: CONFETTI_COLORS[(Math.random() * CONFETTI_COLORS.length) | 0],
+        age: 0,
+        life: space === 'screen' ? 2.3 + Math.random() * 1.1 : 1.0 + Math.random() * 0.7,
+        phase: Math.random() * Math.PI * 2,
+        space: space
+      });
+    }
+    if (state.confetti.length > 240) state.confetti.splice(0, state.confetti.length - 240);
+  }
+
+  function spawnDust(x, y, n, space) {
+    if (REDUCED_MOTION) return;
+    let count = n;
+    if (avgFps < 38) count = Math.max(1, Math.ceil(n * 0.45));
+    else if (avgFps < 50) count = Math.max(1, Math.ceil(n * 0.7));
+    for (let i = 0; i < count; i++) {
+      state.confetti.push({
+        x: x + (Math.random() - 0.5) * 26,
+        y: y + (Math.random() - 0.5) * 10,
+        vx: (Math.random() - 0.5) * 90,
+        vy: -(18 + Math.random() * 42),
+        rot: 0, vr: 0,
+        w: 6 + Math.random() * 9,
+        h: 6,
+        color: '#c9b3a6',
+        age: 0,
+        life: 0.7 + Math.random() * 0.5,
+        phase: Math.random() * Math.PI * 2,
+        shape: 'puff',
+        space: space
+      });
+    }
+    if (state.confetti.length > 240) state.confetti.splice(0, state.confetti.length - 240);
+  }
+
+  function confettiRain() {
+    if (REDUCED_MOTION) return;
+    for (let i = 0; i < 64; i++) spawnConfetti(Math.random() * vw, -10 - Math.random() * 50, 1, 'screen');
+  }
+
+  function updateConfetti(dt) {
+    const arr = state.confetti;
+    if (!arr.length) return;
+    let kept = 0;
+    for (let i = 0; i < arr.length; i++) {
+      const p = arr[i];
+      p.age += dt;
+      if (p.age >= p.life) continue;
+      p.vy += (p.shape === 'puff' ? -50 : p.space === 'screen' ? 300 : 480) * dt;
+      p.vx *= Math.exp(-(p.space === 'screen' ? 0.25 : 1.1) * dt);
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.rot += p.vr * dt;
+      arr[kept++] = p;
+    }
+    arr.length = kept;
+  }
+
+  function drawConfetti(c, space) {
+    let any = false;
+    for (let i = 0; i < state.confetti.length; i++) {
+      if (state.confetti[i].space === space) { any = true; break; }
+    }
+    if (!any) return;
+    c.save();
+    for (let i = 0; i < state.confetti.length; i++) {
+      const p = state.confetti[i];
+      if (p.space !== space) continue;
+      const fade = Math.min(1, (p.life - p.age) / 0.35);
+      const flutter = 0.25 + 0.75 * Math.abs(Math.cos(p.age * 9 + p.phase));
+      c.save();
+      c.globalAlpha = fade;
+      c.translate(p.x, p.y);
+      c.fillStyle = p.color;
+      if (p.shape === 'puff') {
+        c.globalAlpha = fade * 0.38;
+        c.beginPath();
+        c.arc(0, 0, p.w + p.age * 26, 0, Math.PI * 2);
+        c.fill();
+      } else {
+        c.rotate(p.rot);
+        c.scale(flutter, 1);
+        c.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      }
+      c.restore();
+    }
+    c.restore();
+  }
+
+  function updateRings(dt) {
+    const arr = state.rings;
+    if (!arr.length) return;
+    let kept = 0;
+    for (let i = 0; i < arr.length; i++) {
+      arr[i].age += dt;
+      if (arr[i].age < arr[i].life) arr[kept++] = arr[i];
+    }
+    arr.length = kept;
+  }
+
+  function drawRings(c) {
+    if (!state.rings.length) return;
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < state.rings.length; i++) {
+      const ring = state.rings[i];
+      const k = ring.age / ring.life;
+      const rad = ring.r1 * (1 - Math.pow(1 - k, 3));
+      c.globalAlpha = (1 - k) * 0.85;
+      c.strokeStyle = ring.color;
+      c.lineWidth = 1.5 + 5 * (1 - k);
+      c.beginPath();
+      c.arc(ring.x, ring.y, rad, 0, Math.PI * 2);
+      c.stroke();
+      c.globalAlpha = (1 - k) * 0.28;
+      c.lineWidth = 2 + 12 * (1 - k);
+      c.stroke();
+    }
+    c.restore();
   }
 
   /* ------------------------------------------------------------------ */
@@ -365,6 +652,59 @@
       }
     }
 
+    // 2b. Other live hazards from the frame payload (lava, waves,
+    //     vortices, gravity wells): the crowd makes room.
+    function scareAt(hx, hy, r, speed, time, lift) {
+      for (let k = 0; k < state.civilians.length; k++) {
+        const civ = state.civilians[k];
+        const dx = civ.x - hx;
+        const dy = (civ.y - 12) - hy;
+        if (dx * dx + dy * dy > r * r) continue;
+        const dir = dx >= 0 ? 1 : -1;
+        civ.state = 'panic';
+        civ.dir = dir;
+        civ.panicVx = dir * Math.max(Math.abs(civ.panicVx), speed + Math.random() * 35);
+        civ.panicTime = Math.max(civ.panicTime, time);
+        if (lift && Math.abs(dx) < r * 0.55) hop(civ, lift + Math.random() * 35);
+      }
+    }
+    if (frame.lavaPools) {
+      for (let i = 0; i < frame.lavaPools.length; i++) {
+        const pool = frame.lavaPools[i];
+        if (pool.temp > 0.06) scareAt(pool.x, pool.y, pool.w * 0.75 + 95, 215, 1.8, 30);
+      }
+    }
+    if (frame.tsunamis) {
+      for (let i = 0; i < frame.tsunamis.length; i++) {
+        const wave = frame.tsunamis[i];
+        scareAt(wave.x, 720, wave.width * 0.75 + 85, 260, 2.2, 80);
+      }
+    }
+    if (frame.tornadoes) {
+      for (let i = 0; i < frame.tornadoes.length; i++) {
+        const tor = frame.tornadoes[i];
+        scareAt(tor.x, 650, tor.width + 140, 245, 2.2, 60);
+      }
+    }
+    if (frame.blackHoles) {
+      for (let i = 0; i < frame.blackHoles.length; i++) {
+        const bh = frame.blackHoles[i];
+        scareAt(bh.x, bh.y, 350, 235, 2.4, 45);
+      }
+    }
+    if (frame.repulsors) {
+      for (let i = 0; i < frame.repulsors.length; i++) {
+        const e = frame.repulsors[i];
+        scareAt(e.x, e.y, 170, 240, 1.8, 55);
+      }
+    }
+    if (frame.implosions) {
+      for (let i = 0; i < frame.implosions.length; i++) {
+        const imp = frame.implosions[i];
+        if (!imp.blasted) scareAt(imp.x, imp.y, 280, 220, 1.6, 40);
+      }
+    }
+
     // 3. Integrate motion.
     for (let k = 0; k < state.civilians.length; k++) {
       const civ = state.civilians[k];
@@ -421,6 +761,7 @@
         civ.z += civ.vz * sim;
         civ.vz -= 560 * sim;
         if (civ.z <= 0) {
+          if (civ.vz < -130) spawnDust(civ.x, civ.y, 3, 'world');
           civ.z = 0;
           civ.vz = 0;
         }
@@ -601,6 +942,8 @@
     const dmg = Math.max(0, Math.min(100, frame.destructionPct || 0));
     let active = Math.floor(Math.min(1, dmg / 28) * EMBER_COUNT);
     if (state.alarm > 0.5) active = Math.min(EMBER_COUNT, active + 8);
+    if (avgFps < 38) active = Math.ceil(active * 0.45);
+    else if (avgFps < 50) active = Math.ceil(active * 0.7);
     if (active <= 0) return;
     c.save();
     c.globalCompositeOperation = 'lighter';
@@ -656,7 +999,28 @@
     state.alarmPhase += dt * (3.2 + 3.8 * Math.max(state.alarm, state.alarmPulse));
   }
 
-  function drawAlarmFx(c, showStatic) {
+  function drawCloudShadows(c, time) {
+    if (!cloudShadowGrad || REDUCED_MOTION) return;
+    c.save();
+    c.fillStyle = cloudShadowGrad;
+    for (let i = 0; i < 3; i++) {
+      const span = vw + 520;
+      const x = (((time * (9 + i * 3.5) + i * 480) % span) + span) % span - 260;
+      const y = vh * (0.42 + i * 0.16);
+      c.save();
+      c.translate(x, y);
+      c.rotate(-0.06);
+      c.scale(1.5, 0.42);
+      c.globalAlpha = 0.16;
+      c.beginPath();
+      c.arc(0, 0, 220, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
+    c.restore();
+  }
+
+  function drawAlarmFx(c) {
     const level = Math.max(state.alarm, state.alarmPulse * 0.85);
     if (level < 0.02) return;
 
@@ -708,7 +1072,6 @@
     const dt = Math.max(0.001, Math.min(0.05, dtRaw));
     if (dtRaw > 0) avgFps = avgFps * 0.94 + (1 / Math.min(0.5, dtRaw)) * 0.06;
 
-    frameCount++;
     grainFrame++;
 
     // Frame payload is stale if the game loop stopped (tab hidden / fatal error).
@@ -730,14 +1093,22 @@
       state.alarmPulse = Math.max(0, state.alarmPulse - dt * 0.2);
     }
 
+    if (fresh) { updateConfetti(dt); updateRings(dt); }
+
     // Auto-dismiss hint after the first real shot (destruction) or when a non-default weapon got fired.
     if (frame && (frame.destructionPct > 0.4 || frame.thermites && frame.thermites.length > 0)) dismissHint();
+    if (fresh && frame) checkMilestones(frame);
+    if (fresh && frame) checkCombo(frame);
+    if (fresh && frame) checkUnlock(frame);
 
     // DOM chips (skip in screenshot mode).
-    if (hintEl) hintEl.style.display = screenshot ? 'none' : '';
+    const chipDisplay = screenshot ? 'none' : '';
+    if (hintEl && lastHintDisplay !== chipDisplay) { hintEl.style.display = chipDisplay; lastHintDisplay = chipDisplay; }
+    if (tapcueEl && lastTapDisplay !== chipDisplay) { tapcueEl.style.display = chipDisplay; lastTapDisplay = chipDisplay; }
+    if (wowEl && lastWowDisplay !== chipDisplay) { wowEl.style.display = chipDisplay; lastWowDisplay = chipDisplay; }
     if (alarmEl) {
       const showAlarm = !screenshot && (state.alarm > 0.34 || state.alarmPulse > 0.4);
-      alarmEl.classList.toggle('show', showAlarm);
+      if (showAlarm !== lastAlarmShown) { alarmEl.classList.toggle('show', showAlarm); lastAlarmShown = showAlarm; }
     }
 
     // ---------------- draw ----------------
@@ -761,10 +1132,13 @@
 
       drawEmbers(ctx, frame, time);
       for (let i = 0; i < state.civilians.length; i++) drawCivilian(ctx, state.civilians[i], simTime + time * 0.25);
+      drawConfetti(ctx, 'world');
+      drawRings(ctx);
       ctx.restore();
 
       // Screen-space layer.
-      if (!screenshot) drawAlarmFx(ctx, true);
+      if (!screenshot && avgFps >= 34) drawCloudShadows(ctx, time);
+      if (!screenshot) drawAlarmFx(ctx);
     }
 
     // Vignette + film grain (disabled in screenshot mode; grain disabled on slow devices).
@@ -775,7 +1149,7 @@
       ctx.fillRect(0, 0, vw, vh);
       ctx.restore();
 
-      if (grainPattern && !REDUCED_MOTION && avgFps > 34 && grainFrame % 2 === 0) {
+      if (grainPattern && !REDUCED_MOTION && avgFps > 50 && grainFrame % 3 === 0) {
         ctx.save();
         ctx.globalAlpha = 0.55;
         const ox = -((Math.random() * 160) | 0);
@@ -786,6 +1160,8 @@
         ctx.restore();
       }
     }
+
+    if (!screenshot) drawConfetti(ctx, 'screen');
   }
 
   /* ------------------------------------------------------------------ */

@@ -1,0 +1,217 @@
+/* DUSKFALL — premium matte UI.
+ * Warm charcoal panels, parchment active states, clay & brass accents.
+ * Flat matte surfaces only: no neon gradients, no glow bloom — easy on
+ * the eyes, still kid-readable. Loaded after the bundle CSS
+ * (assets/index-*.css); !important beats the bundle where needed.
+ * Kid-layer pieces (#df-tapcue, #df-wow) are styled in enhance.js. */
+:root {
+  --df-panel: #2b2721;
+  --df-panel-2: #35302a;
+  --df-line: #554c3e;
+  --df-cream: #f3ead9;
+  --df-dim: #c9bba3;
+  --df-clay: #bc6a4b;
+  --df-brass: #d9a960;
+}
+
+body, #ui-root, button, select, input {
+  font-family: "Baloo 2", ui-rounded, "SF Pro Rounded", system-ui, sans-serif !important;
+}
+
+/* ---------- Panels: solid matte charcoal, hairline warm border ---------- */
+.bottom-dock, .shop-card, .stats-drawer, .challenge-bar, .daily-bar,
+.brand-chip, .threat-pill {
+  background: var(--df-panel) !important;
+  border: 1px solid var(--df-line) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 12px 30px rgba(22, 18, 13, 0.42), inset 0 1px 0 rgba(243, 234, 217, 0.07) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(0.85) !important;
+  backdrop-filter: blur(10px) saturate(0.85) !important;
+}
+.bottom-dock { border-radius: 22px !important; padding: 10px 12px !important; }
+.shop-card { border-radius: 22px !important; }
+
+/* Brand — quiet cream wordmark, brass rule underneath via border */
+.brand-chip {
+  font-size: 17px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.14em !important;
+  border-radius: 12px !important;
+  color: var(--df-cream) !important;
+  border-bottom: 3px solid var(--df-brass) !important;
+}
+
+/* ---------- Weapon cards: matte stone, parchment when active ---------- */
+.w-card {
+  background: var(--df-panel-2) !important;
+  border: 1px solid var(--df-line) !important;
+  border-bottom: 3px solid color-mix(in srgb, var(--accent, #8a7a63) 45%, #6b6255) !important;
+  border-radius: 16px !important;
+  min-height: 64px !important;
+  padding: 8px 4px !important;
+  color: var(--df-cream) !important;
+  box-shadow: 0 4px 12px rgba(22, 18, 13, 0.35) !important;
+  transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease !important;
+}
+.w-card:hover {
+  transform: translateY(-2px) !important;
+  background: #403a31 !important;
+  border-color: #6e6353 !important;
+}
+.w-card.active {
+  background: #e9dcc0 !important;
+  border-color: #cfc09c !important;
+  border-bottom-color: var(--df-clay) !important;
+  color: #2b241c !important;
+  box-shadow: 0 6px 16px rgba(22, 18, 13, 0.4) !important;
+  transform: scale(1.04) !important;
+  animation: dfCardPop 0.3s ease !important;
+}
+@keyframes dfCardPop {
+  0% { transform: scale(1.12); }
+  100% { transform: scale(1.04); }
+}
+.w-card:active { transform: scale(0.96) !important; }
+.w-name { color: var(--df-cream) !important; font-size: 11.5px !important; font-weight: 800 !important; }
+.w-card.active .w-name { color: #2b241c !important; }
+.w-key { color: var(--df-dim) !important; opacity: 0.8 !important; }
+.w-card.active .w-key { color: #6b5a43 !important; }
+.w-icon { width: 38px !important; height: 38px !important; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.3)) !important; }
+.w-icon svg { width: 100% !important; height: 100% !important; }
+.w-lock { border-radius: 14px !important; }
+
+/* ---------- Tabs & top buttons: flat stone, brass when active ---------- */
+.tab-pill {
+  background: #3a352d !important;
+  color: var(--df-dim) !important;
+  border: 1px solid var(--df-line) !important;
+  border-radius: 999px !important;
+  font-weight: 800 !important;
+  padding: 5px 12px !important;
+  transition: transform 0.12s ease, background-color 0.12s ease, color 0.12s ease !important;
+}
+.tab-pill.active {
+  background: var(--df-brass) !important;
+  color: #2a2015 !important;
+  border-color: #c49a58 !important;
+}
+.tab-pill:active { transform: scale(0.94) !important; }
+
+.top-btn, .tp-btn {
+  background: #322d27 !important;
+  color: var(--df-cream) !important;
+  border: 1px solid var(--df-line) !important;
+  border-radius: 999px !important;
+  box-shadow: 0 4px 12px rgba(22, 18, 13, 0.35), inset 0 1px 0 rgba(243, 234, 217, 0.07) !important;
+  font-weight: 800 !important;
+  -webkit-backdrop-filter: blur(8px) saturate(0.85) !important;
+  backdrop-filter: blur(8px) saturate(0.85) !important;
+  transition: transform 0.12s ease, background-color 0.12s ease !important;
+}
+.top-btn:active, .tp-btn:active { transform: scale(0.92) !important; }
+.tp-btn.pressed { transform: scale(0.92) !important; background: #574d3d !important; border-color: var(--df-brass) !important; }
+
+select {
+  background: var(--df-panel) !important;
+  color: var(--df-cream) !important;
+  border: 1px solid var(--df-line) !important;
+  border-radius: 12px !important;
+  font-weight: 700 !important;
+}
+
+/* ---------- Detonate: solid clay, calm press, no glow pulse ---------- */
+.detonate-btn {
+  background: var(--df-clay) !important;
+  border: 2px solid #d8a17e !important;
+  border-radius: 999px !important;
+  color: #fff3e6 !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.12em !important;
+  box-shadow: 0 6px 18px rgba(22, 18, 13, 0.4), inset 0 1px 0 rgba(255, 246, 233, 0.25) !important;
+  transition: transform 0.12s ease, background-color 0.12s ease !important;
+}
+.detonate-btn:hover { transform: translate(-50%, -1px) !important; background: #c47554 !important; }
+.detonate-btn:active { transform: translate(-50%, 2px) scale(0.98) !important; }
+
+/* Dock "look at me" bounce after the first blast (preserve centering) */
+@keyframes dfDockBounce {
+  0%, 100% { transform: translateX(-50%) translateY(0) scale(1); }
+  25% { transform: translateX(-50%) translateY(-10px) scale(1.02); }
+  55% { transform: translateX(-50%) translateY(0) scale(1.005); }
+  75% { transform: translateX(-50%) translateY(-5px) scale(1.01); }
+}
+.bottom-dock.df-dock-bounce { animation: dfDockBounce 0.9s ease !important; }
+
+/* Threat warning (gentle) */
+@keyframes threatPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.78; }
+}
+.threat-pill[data-level="4"], .threat-pill[data-level="5"] {
+  animation: threatPulse 0.9s ease-in-out infinite !important;
+}
+
+/* Toast + cards entrance */
+.toast.show { animation: toastIn 0.3s ease !important; }
+@keyframes toastIn {
+  from { opacity: 0; transform: translate(-50%, 12px) scale(0.94); }
+  to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+.shop-card, .cr-card { animation: cardIn 0.32s ease !important; }
+@keyframes cardIn {
+  from { opacity: 0; transform: scale(0.95) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* Power slider — plain clay track, ivory thumb */
+#power-slider {
+  -webkit-appearance: none !important;
+  height: 6px !important;
+  border-radius: 3px !important;
+  background: #6b5f4e !important;
+}
+#power-slider::-webkit-slider-thumb {
+  -webkit-appearance: none !important;
+  width: 22px !important;
+  height: 22px !important;
+  border-radius: 50% !important;
+  background: var(--df-cream) !important;
+  border: 3px solid #8a7a63 !important;
+  box-shadow: 0 3px 8px rgba(22, 18, 13, 0.4) !important;
+  cursor: pointer !important;
+}
+
+/* Stats drawer / maps */
+.stats-drawer { animation: slideIn 0.25s ease-out !important; }
+@keyframes slideIn {
+  from { transform: translateX(-16px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+.maps-grid::-webkit-scrollbar { width: 6px; }
+.maps-grid::-webkit-scrollbar-track { background: rgba(243, 234, 217, 0.05); border-radius: 3px; }
+.maps-grid::-webkit-scrollbar-thumb { background: #6b5f4e; border-radius: 3px; }
+.map-tile { transition: transform 0.16s ease, border-color 0.16s ease !important; }
+.map-tile:hover {
+  transform: translateY(-2px) !important;
+  border-color: var(--df-brass) !important;
+}
+
+/* Focus + touch feedback */
+button:focus-visible, select:focus-visible {
+  outline: 3px solid var(--df-brass) !important;
+  outline-offset: 2px !important;
+}
+
+/* Small screens: keep the frosted matte look, drop the blur radius */
+@media (max-width: 760px) {
+  .bottom-dock, .shop-card, .stats-drawer, .challenge-bar, .daily-bar,
+  .brand-chip, .threat-pill, .top-btn, .tp-btn {
+    -webkit-backdrop-filter: blur(6px) saturate(0.85) !important;
+    backdrop-filter: blur(6px) saturate(0.85) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .threat-pill[data-level="4"], .threat-pill[data-level="5"],
+  .bottom-dock.df-dock-bounce, .w-card.active { animation: none !important; }
+}

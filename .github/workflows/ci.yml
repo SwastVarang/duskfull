@@ -1,0 +1,19 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      # Fails if the committed bundle has drifted from tools/build-bundle.js
+      # output (hand-edited build output / unrebuilt patch change), and
+      # syntax-checks the owned JS files.
+      - run: npm ci
+      - run: npm run check
