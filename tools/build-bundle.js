@@ -880,6 +880,17 @@ try {
 }
 fs.unlinkSync(tmpCheck);
 
+if (process.argv.includes("--check")) {
+  const committed = fs.existsSync(OUT) ? fs.readFileSync(OUT, "utf8") : null;
+  if (committed !== c) {
+    console.error(`[check] DRIFT: ${path.relative(ROOT, OUT)} does not match a fresh rebuild (${applied} patches).`);
+    console.error("[check] Run `node tools/build-bundle.js` and commit the rebuilt bundle.");
+    process.exit(1);
+  }
+  console.log(`[check] OK: committed bundle matches fresh rebuild (${applied} patches, ${Buffer.byteLength(c, "utf8")} bytes).`);
+  process.exit(0);
+}
+
 fs.writeFileSync(OUT, c, "utf8");
 console.log(`Applied ${applied} patches.`);
 console.log(`Wrote ${path.relative(ROOT, OUT)} (${Buffer.byteLength(c, "utf8")} bytes, ${c.length - originalLength} chars over original).`);

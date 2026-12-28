@@ -764,7 +764,7 @@
       ctx.restore();
 
       // Screen-space layer.
-      if (!screenshot) drawAlarmFx(ctx, true);
+      if (!screenshot) drawAlarmFx(ctx);
     }
 
     // Vignette + film grain (disabled in screenshot mode; grain disabled on slow devices).

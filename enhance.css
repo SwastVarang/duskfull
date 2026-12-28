@@ -1,0 +1,164 @@
+/* DUSKFALL — enhancement overrides.
+ * Loaded after the game bundle CSS (assets/index-*.css) so these rules win
+ * at equal specificity; !important is used where the bundle must be beaten. */
+/* DUSKFALL ENHANCEMENT OVERRIDES */
+/* Enhanced glass morphism */
+.hud-top, .bottom-dock, .stats-drawer, .challenge-bar, .daily-bar {
+  -webkit-backdrop-filter: blur(16px) saturate(1.4) !important;
+  backdrop-filter: blur(16px) saturate(1.4) !important;
+}
+
+/* Smooth transitions */
+.w-card, .tab-pill, .top-btn, .tp-btn, .power-presets button,
+.shop-tabs button, .map-tile, .ch-btn, .shop-row {
+  transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+/* Enhanced weapon card */
+.w-card {
+  border-radius: 12px !important;
+  min-height: 54px !important;
+  padding: 6px 4px !important;
+  background: linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02)) !important;
+}
+.w-card:hover {
+  transform: translateY(-2px) scale(1.02) !important;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.4), 0 0 20px -5px var(--accent) !important;
+}
+.w-card.active {
+  box-shadow: 0 0 20px -3px var(--accent), 0 0 40px -8px var(--accent) !important;
+  border-width: 2px !important;
+  background: linear-gradient(135deg, rgba(255,255,255,0.18), rgba(255,255,255,0.06)) !important;
+}
+.w-card:active {
+  transform: scale(0.95) !important;
+  transition: transform 0.08s ease !important;
+}
+
+/* Weapon icon sizing */
+.w-icon { width: 32px !important; height: 32px !important; }
+.w-icon svg { width: 100% !important; height: 100% !important; }
+
+/* Smooth dock */
+.bottom-dock {
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.8), 0 0 0 1px rgba(255,200,140,0.08) !important;
+}
+
+/* Detonate button */
+.detonate-btn {
+  box-shadow: 0 4px 24px rgba(255,106,61,0.5), 0 0 50px rgba(255,106,61,0.25) !important;
+  transition: all 0.15s ease !important;
+  animation: detonatePulse 2s ease-in-out infinite !important;
+}
+.detonate-btn:hover {
+  transform: translate(-50%, -2px) scale(1.05) !important;
+  box-shadow: 0 6px 32px rgba(255,106,61,0.7), 0 0 60px rgba(255,106,61,0.35) !important;
+}
+
+@keyframes detonatePulse {
+  0%, 100% { box-shadow: 0 4px 24px rgba(255,106,61,0.4), 0 0 40px rgba(255,106,61,0.2); }
+  50% { box-shadow: 0 4px 30px rgba(255,106,61,0.6), 0 0 55px rgba(255,106,61,0.3); }
+}
+
+/* Threat level warning */
+@keyframes threatPulse {
+  0%, 100% { opacity: 1; text-shadow: 0 0 8px rgba(255,107,84,0.5); }
+  50% { opacity: 0.7; text-shadow: 0 0 16px rgba(255,107,84,0.8); }
+}
+.threat-pill[data-level="4"], .threat-pill[data-level="5"] {
+  animation: threatPulse 0.8s ease-in-out infinite !important;
+}
+
+/* Combo pop */
+@keyframes comboPop {
+  0% { transform: scale(1.4); }
+  50% { transform: scale(0.9); }
+  100% { transform: scale(1); }
+}
+
+/* Toast animation */
+.toast.show {
+  animation: toastIn 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+@keyframes toastIn {
+  from { opacity: 0; transform: translate(-50%, 8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+/* Shop card */
+.shop-card {
+  box-shadow: 0 20px 60px rgba(0,0,0,0.65), 0 0 0 1px rgba(255,255,255,0.06) !important;
+  animation: cardIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+@keyframes cardIn {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* Challenge result */
+.cr-card {
+  box-shadow: 0 20px 60px rgba(0,0,0,0.65), 0 0 60px -20px var(--accent, #ffd082) !important;
+  animation: cardIn 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+/* Brand chip glow */
+.brand-chip {
+  box-shadow: 0 0 12px -4px rgba(255,200,140,0.12) !important;
+}
+
+/* Tab pill active glow */
+.tab-pill.active {
+  box-shadow: 0 2px 10px -2px var(--tab-accent) !important;
+}
+
+/* Maps scrollbar */
+.maps-grid::-webkit-scrollbar { width: 6px; }
+.maps-grid::-webkit-scrollbar-track { background: rgba(255,255,255,0.03); border-radius: 3px; }
+.maps-grid::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
+.maps-grid::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.25); }
+
+/* Power slider */
+#power-slider {
+  -webkit-appearance: none !important;
+  height: 6px !important;
+  border-radius: 3px !important;
+  background: linear-gradient(90deg, rgba(255,255,255,0.08), rgba(255,157,82,0.25)) !important;
+}
+#power-slider::-webkit-slider-thumb {
+  -webkit-appearance: none !important;
+  width: 18px !important;
+  height: 18px !important;
+  border-radius: 50% !important;
+  background: linear-gradient(135deg, #ff9d52, #ff6a3d) !important;
+  border: 2px solid rgba(255,255,255,0.3) !important;
+  box-shadow: 0 2px 8px rgba(255,106,61,0.4) !important;
+  cursor: pointer !important;
+}
+
+/* Stats drawer slide-in */
+.stats-drawer {
+  animation: slideIn 0.25s ease-out !important;
+}
+@keyframes slideIn {
+  from { transform: translateX(-20px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+/* Focus states */
+button:focus-visible, select:focus-visible {
+  outline: 2px solid rgba(255,200,140,0.5) !important;
+  outline-offset: 2px !important;
+}
+
+/* Touch button feedback */
+.tp-btn.pressed {
+  transform: scale(0.92) !important;
+  transition: transform 0.08s ease !important;
+}
+
+/* Map tile hover */
+.map-tile:hover {
+  transform: translateY(-2px) !important;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3) !important;
+}
