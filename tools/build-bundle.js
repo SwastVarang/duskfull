@@ -2312,6 +2312,49 @@ updateWaterPressure(t) {
 `;
 insertBefore("water pressure method", "updateReactions(t) {", WATER_PRESSURE_METHOD);
 
+/* ================================================================== */
+/* 12. WEAPON FEEL REWORK + PRESSURE V2 + NO-GRIND SANDBOX             */
+/*                                                                     */
+/* - All weapons unlocked from the start: sandbox means sandbox.     */
+/*   Banned/only-weapon challenge rules still apply.                 */
+/* - Inferno becomes the Blowtorch: renamed def, new icon, and a     */
+/*   roaring cone jet of flame + spark core over the ignition.       */
+/* - EMP actually reads as an EMP: a dome ring, twelve radiating     */
+/*   arc bolts, and street lamps in the radius blown dark.           */
+/* - Seismic shockwave rolls along the ground: dust fronts in both   */
+/*   directions plus kicked grit, on top of the existing rings.      */
+/* - Flood gate spills at its edges while held.                      */
+/* - Fix-It Wand relieves room pressure (repairing a wall seals      */
+/*   and vents strain).                                              */
+/* - Water pressure v2: faster build, CRACKING! warning stage,       */
+/*   leak outflow, and pairing modifiers — steam from lava in the    */
+/*   room, ice seals (higher cap, shattering breach), acid-eroded    */
+/*   seals, blast-damaged walls burst easier, tsunamis can also      */
+/*   pressurize a room they swallow. Damaged walls vent (cap falls   */
+/*   with wall HP) so shallow water seeps instead of bursting.       */
+/* ================================================================== */
+console.log("[12] weapon feel rework + pressure v2 + no-grind sandbox");
+
+replaceOnce("unlock all weapons", "p=!g&&(d||t.mode!==\"unlock\"||t.unlockedWeapons.includes(c))", "p=!g");
+replaceOnce("blowtorch def name", "name:\"Fire / Inferno\",shortName:\"Fire\"", "name:\"Blowtorch\",shortName:\"Torch\"");
+replaceOnce("blowtorch accent", "accent:\"#ff5233\"", "accent:\"#c47b58\"");
+replaceOnce("blowtorch def desc", "description:\"Click & drag to ignite real spreading fire\"", "description:\"Hold & sweep a roaring torch jet\"");
+insertBefore("blowtorch icon", "function Wt(t,a,e){", "je.inferno='" + "<svg viewBox=\"0 0 32 32\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"2.4\" y=\"17.4\" width=\"15.4\" height=\"5.4\" rx=\"2.2\" transform=\"rotate(28 10 20)\" fill=\"#5d4a38\"/><rect x=\"4\" y=\"18.6\" width=\"10\" height=\"2\" rx=\"1\" transform=\"rotate(28 10 20)\" fill=\"#7a6350\"/><path d=\"M16.4 9.4l2.2 3.8-1 6.2h-3.4l-1-6.2z\" fill=\"#8f8a80\"/><path d=\"M15.4 13.2h2.4l.6 4h-3.6z\" fill=\"#b8b2a4\"/><path d=\"M16 1.2c2.6 2.6 3.8 5 4.4 7.2.5 2 .3 3.8-.8 5.2-.9 1.1-2.2 1.7-3.6 1.7s-2.7-.6-3.6-1.7c-1.1-1.4-1.3-3.2-.8-5.2.6-2.2 1.8-4.6 4.4-7.2z\" fill=\"#e08a4c\"/><path d=\"M16 5c1.6 1.7 2.4 3.2 2.8 4.6.4 1.4.2 2.7-.6 3.7-.6.8-1.4 1.1-2.2 1.1s-1.6-.3-2.2-1.1c-.8-1-1-2.3-.6-3.7C13.6 8.2 14.4 6.7 16 5z\" fill=\"#f2c14e\"/><path d=\"M16 8.6c.8.9 1.2 1.7 1.4 2.5.2.8.1 1.5-.3 2-.3.4-.7.6-1.1.6s-.8-.2-1.1-.6c-.4-.5-.5-1.2-.3-2 .2-.8.6-1.6 1.4-2.5z\" fill=\"#fff3d6\"/></svg>" + "';");
+replaceOnce("blowtorch cone jet", "paintFire(t,a){let e=58*Math.min(2.2,Math.max(.5,this.blastMultiplier));", "paintFire(t,a){let e=58*Math.min(2.2,Math.max(.5,this.blastMultiplier));for(let ni=0;ni<3;ni++)this.particles.spawn({kind:\"fire\",x:t+(Math.random()-.5)*10,y:a+(Math.random()-.5)*8,vx:(Math.random()-.5)*190,vy:(Math.random()-.3)*120,size:9+Math.random()*9,endSize:3,life:.28+Math.random()*.18,color:Math.random()>.4?\"#ff8438\":\"#ffd23d\",alpha:.95,gravity:-30,drag:.94});Math.random()<.5&&this.particles.spawn({kind:\"spark\",x:t,y:a,vx:(Math.random()-.5)*260,vy:(Math.random()-.5)*200,size:2.2,endSize:.5,life:.22,color:\"#fff3c4\",gravity:120,drag:.97});");
+replaceOnce("emp radiating arcs + lamp fry", "for (let craft of this.world.crafts) {", "  for (let i = 0; i < 12; i++) {\n    let ang = (i / 12) * Math.PI * 2 + Math.random() * 0.4;\n    let dist = radius * (0.45 + Math.random() * 0.4);\n    let ex = x + Math.cos(ang) * dist, ey = y + Math.sin(ang) * dist * 0.7;\n    let pts = [{ x: x, y: y }];\n    for (let k = 1; k <= 3; k++) { let f = k / 4; pts.push({ x: x + (ex - x) * f + (Math.random() - 0.5) * 34, y: y + (ey - y) * f + (Math.random() - 0.5) * 34 }); }\n    pts.push({ x: ex, y: ey });\n    this.bolts.push({ points: pts, branches: [], age: 0, life: 0.22 + Math.random() * 0.12 });\n  }\n  this.particles.emitShockwave(x, y, radius * 0.85, \"#bfe2f2\", 0.4, 10, 0.12);\n  for (let lamp of this.world.lamps || []) {\n    if (!lamp.lit || lamp.fallen) continue;\n    if (Math.hypot(lamp.x - x, lamp.y - 758) < radius) { lamp.lit = false; lamp.hp = Math.max(0, (lamp.hp || 26) - 30); }\n  }\nfor (let craft of this.world.crafts) {");
+replaceOnce("seismic ground roll", "for (let i = 0; i < 14; i++) {", "  for (let i = 0; i < 26; i++) {\n    let dirS = i % 2 === 0 ? 1 : -1;\n    let distS = 30 + (i / 26) * reach * 0.75;\n    this.particles.spawn({ kind: \"dust\", x: x + dirS * distS, y: 772 - Math.random() * 8, vx: dirS * (120 + Math.random() * 220), vy: -30 - Math.random() * 90, size: 14 + Math.random() * 14, endSize: 44 + Math.random() * 30, life: 0.6 + Math.random() * 0.5, color: Math.random() < 0.5 ? \"#6b5a4a\" : \"#54453a\", alpha: 0.55, gravity: 60, drag: 0.95 });\n  }\n  for (let i = 0; i < 10; i++) {\n    let dirS = Math.random() < 0.5 ? -1 : 1;\n    this.particles.spawn({ kind: \"spark\", x: x + dirS * Math.random() * reach * 0.4, y: 770, vx: dirS * (60 + Math.random() * 160), vy: -140 - Math.random() * 160, size: 2.4, endSize: 0.6, life: 0.3 + Math.random() * 0.25, color: \"#d8c9a8\", gravity: 620, drag: 0.98 });\n  }\nfor (let i = 0; i < 14; i++) {");
+replaceOnce("flood gate edge drips", "if (Math.random() < t * 16) {", "    if (pool.hold > 0 && Math.random() < t * 22) {\n      let edge = Math.random() < 0.5 ? left : right;\n      this.particles.spawn({ kind: \"spark\", x: edge + (Math.random() - 0.5) * 14, y: surface + 6, vx: (Math.random() - 0.5) * 30, vy: 60 + Math.random() * 80, size: 2.2, endSize: 0.6, life: 0.3, color: \"#cfe0ea\", alpha: 0.8, gravity: 520, drag: 0.98 });\n    }\nif (Math.random() < t * 16) {");
+replaceOnce("repair relieves pressure", "b._dfWet = Math.max(b._dfWet || 0, wasHot ? 2.2 : 1.6);", "b._dfWet = Math.max(b._dfWet || 0, wasHot ? 2.2 : 1.6);\n    b._dfPressure = 0;");
+
+replaceOnce("pressure v2 lava/wave sources", "let floods = this.floodLevels || [];\n  if (!world || !world.blocks || !floods.length) return;", "let floods = this.floodLevels || [];\n  let lavas = this.lavaPools || [];\n  let waves = this.tsunamis || [];\n  if (!world || !world.blocks || (!floods.length && !waves.length)) return;");
+replaceOnce("pressure v2 fx budget", "let fxBudget = Math.round(14 *", "let fxBudget = Math.round(22 *");
+replaceOnce("pressure v2 tsunami fallback", "    let weak = Math.min(1, slab._dfRoomWeak || 0);", "    if (!pool) {\n      for (let wave of waves) {\n        if (776 - (wave.height || 180) > roomBottom) continue;\n        if (Math.abs(wave.x - (innerL + innerR) * 0.5) < wave.width * 0.6 + roomWidth * 0.5) { pool = { level: 60, hold: 0.5, x: wave.x }; frac = Math.max(frac, 0.85); break; }\n      }\n    }\n" + "    let weak = Math.min(1, slab._dfRoomWeak || 0);");
+replaceOnce("pressure v2 cap and rate", "    let cap = 0.3 + 0.95 * frac;\n    let rate = (0.05 + 0.13 * frac) * (pool.hold > 0 ? 1.55 : 1) * (1 + weak * 0.8);", "    let frozenSeal = Math.min(leftWall.frozen || 0, rightWall.frozen || 0);\n    let acidSeal = Math.min(leftWall._dfAcid || 0, rightWall._dfAcid || 0);\n    let steamBoost = 0;\n    if (pool.level >= 6) {\n      for (let lv of lavas) {\n        if (lv.temp > 0.15 && Math.abs(lv.x - (innerL + innerR) * 0.5) < roomWidth * 0.7 + lv.w * 0.6) { steamBoost = 0.45; break; }\n      }\n    }\n    let minWallFrac0 = Math.min(leftWall.hp / Math.max(1, leftWall.maxHp), rightWall.hp / Math.max(1, rightWall.maxHp));\n    let cap = (0.3 + 0.95 * Math.min(1.4, frac + steamBoost)) * (0.7 + 0.3 * Math.min(1, Math.max(0, minWallFrac0))) + frozenSeal * 0.3;\n    let rate = (0.08 + 0.16 * Math.min(1.4, frac + steamBoost)) * (pool.hold > 0 ? 1.55 : 1) * (1 + weak * 0.8);");
+replaceOnce("pressure v2 cracking stage", "    if (pressure > 0.32) {", "    if (pressure > 0.6 && !slab._dfCrackPop) {\n      slab._dfCrackPop = true;\n      if (popupCd(slab)) { slab._dfPopCd = 2; this.particles.addPopup((innerL + innerR) * 0.5, Math.max(110, roomTop - 34), \"CRACKING!\", \"#e8cf9e\", 1); }\n    }\n    if (pressure < 0.3) slab._dfCrackPop = false;\n    if (pressure > 0.6 && pool.level >= 6) pool.level = Math.max(0, pool.level - dt * 7 * pressure);\n    if (pressure > 0.32) {");
+replaceOnce("pressure v2 breach threshold", "let breachAt = 1.02 - 0.38 * weak - 0.16 * Math.max(0, 1 - Math.min(1, Math.max(0, minWallFrac)));", "let breachAt = 1.0 - 0.38 * weak - 0.22 * Math.max(0, 1 - Math.min(1, Math.max(0, minWallFrac))) - 0.22 * acidSeal;");
+replaceOnce("pressure v2 frozen breach", "let factor = victim.material === \"glass\" ? 0.66 : victim.material === \"steel\" ? 1.3 : victim.material === \"fuel\" ? 0.95 : 0.8;", "let factor = victim.material === \"glass\" ? 0.66 : victim.material === \"steel\" ? 1.3 : victim.material === \"fuel\" ? 0.95 : 0.8;\n      factor *= 1 + frozenSeal * 0.5;");
+
+
 
 /* ================================================================== */
 /* WRITE + VERIFY                                                      */

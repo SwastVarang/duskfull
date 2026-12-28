@@ -27,7 +27,7 @@ with a **patch-based build** rather than a normal source tree:
 | Piece | Role |
 | --- | --- |
 | `assets/index-4934a88.js.original` | Pristine upstream bundle. **Never edit.** Build input. |
-| `tools/build-bundle.js` | The only supported way to change game code. Applies 219 asserted patches to the original, syntax-checks the result as an ES module, and only then writes `assets/index-4934a88.js`. If any anchor is missing/duplicated the build aborts and leaves the shipped bundle untouched. |
+| `tools/build-bundle.js` | The only supported way to change game code. Applies 236 asserted patches to the original, syntax-checks the result as an ES module, and only then writes `assets/index-4934a88.js`. If any anchor is missing/duplicated the build aborts and leaves the shipped bundle untouched. |
 | `assets/index-4934a88.js` | Built output — what `index.html` loads. Never hand-edit; rebuild instead. |
 | `enhance.js` | Runtime layer (pedestrians, alarm FX, vignette/grain, embers) drawn on an overlay canvas via the `window.__DUSKFALL__` hooks (`onFrame(payload)`, `onBlast(x, y, r, info)`) that `build-bundle.js` injects into the bundle. Plus the kid layer (below). |
 | `enhance.css` | Storybook toy UI overrides (matte plum panels, chunky cream buttons, Baloo 2 type), loaded after the bundle CSS. |
@@ -157,6 +157,29 @@ crack lines, dust, outward bulge — and if you keep holding, it
 and the room keeps a permanent weakness scar so the next hold bursts
 sooner. Open-top or broken-open rooms never pressurize, and shallow
 water only seeps — depth decides whether it can burst.
+
+### Weapon feel rework + no-grind sandbox
+
+Builder section 12 makes the toys read (and act) like their real
+counterparts, and removes the progression grind — every weapon is
+available from the first tap (challenge bans still apply):
+
+- **Inferno is now the Blowtorch**: renamed def/icon, and holding it
+  throws a roaring cone jet of flame with a white-hot spark core.
+- **EMP** radiates twelve arc bolts under a dome ring and blows every
+  street lamp in the radius dark — it fries infrastructure, not just
+  buildings.
+- **Seismic** shockwaves roll along the ground as twin dust fronts
+  kicking up grit, instead of popping in place.
+- **Flood Gate** spills little waterfalls off its edges while held,
+  and the **Fix-It Wand** now also vents a room's pressure when it
+  repairs a wall.
+- **Water pressure v2** pairs with the whole arsenal: lava steaming
+  inside a sealed room boosts pressure toward a steam burst; frozen
+  walls seal harder but shatter when they go; acid-eroded and
+  blast-damaged walls burst sooner; tsunamis pressurize rooms they
+  swallow even with no flood pool; and cracked walls vent, so shallow
+  water seeps where deep water bursts.
 
 ## Suggested next steps
 
