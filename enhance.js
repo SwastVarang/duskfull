@@ -28,7 +28,7 @@
   const CIV_COUNT = 22;
   const EMBER_COUNT = 34;
   const MAX_BLASTS = 10;
-  const CONFETTI_COLORS = ['#ff7a59', '#ffc94d', '#4fb3a9', '#f28bb4', '#7fb2e5', '#a8d66b'];
+  const CONFETTI_COLORS = ['#ff5e8a', '#ffb35c', '#5ee7ff', '#b78bff', '#7be495', '#ffcf5c', '#ff7a59', '#ffffff'];
   const MILESTONES = [
     { pct: 15, word: 'WOW!', color: '#ffb35c' },
     { pct: 35, word: 'AMAZING!', color: '#7fd1c0' },
@@ -63,8 +63,11 @@
     alarmPulse: 0,
     alarmPhase: 0,
     hintDismissed: false,
-    firstShotAt: 0,
     confetti: [],
+    rings: [],
+    lastWowAt: 0,
+    comboMark: 0,
+    unlockShown: false,
     milestoneIdx: -1,
     firstBlastDone: false,
     dockBounced: false
@@ -92,7 +95,6 @@
   let beaconBlueGrad = null;
 
   let grainFrame = 0;
-  let frameCount = 0;
   let avgFps = 60;
   let lastTick = 0;
   let lastSimFrameAt = 0;
@@ -120,6 +122,15 @@
       state.alarmPulse = Math.max(state.alarmPulse, r >= 330 ? 0.95 : 0.62);
     }
     if (r >= 90) spawnConfetti(x, y, Math.min(26, 10 + ((r / 14) | 0)), 'world');
+    if (r >= 60) {
+      state.rings.push({
+        x: x, y: y,
+        r1: Math.min(520, r * 1.6),
+        age: 0, life: 0.45,
+        color: meta.nuclear ? '#ffd94d' : meta.electric ? '#aee6ff' : meta.big ? '#ffb35c' : '#fff3dc'
+      });
+      if (state.rings.length > 8) state.rings.shift();
+    }
     if (!state.firstBlastDone) {
       state.firstBlastDone = true;
       dismissHint();
@@ -340,6 +351,7 @@
 
   function showWow(word, color) {
     if (!wowEl || !wowWordEl) return;
+    state.lastWowAt = performance.now();
     wowWordEl.textContent = word;
     wowEl.style.setProperty('--df-wow-c', color);
     wowEl.classList.remove('show');
@@ -357,6 +369,25 @@
       const m = MILESTONES[state.milestoneIdx];
       showWow(m.word, m.color);
       confettiRain();
+    }
+  }
+
+  function checkCombo(frame) {
+    const combo = frame.combo || 0;
+    if (combo < 5) state.comboMark = 0;
+    const mark = Math.floor(combo / 10) * 10;
+    if (mark >= 10 && mark > state.comboMark && performance.now() - state.lastWowAt > 1700) {
+      state.comboMark = mark;
+      showWow('COMBO x' + mark + '!', '#b78bff');
+    }
+  }
+
+  // One gentle "you can afford a new toy" moment (thermite-tier unlock).
+  function checkUnlock(frame) {
+    if (state.unlockShown) return;
+    if ((frame.dollars || 0) >= 18e6 && performance.now() - state.lastWowAt > 1700) {
+      state.unlockShown = true;
+      showWow('NEW TOY!', '#7be495');
     }
   }
 
@@ -423,6 +454,38 @@
       c.fillStyle = p.color;
       c.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
       c.restore();
+    }
+    c.restore();
+  }
+
+  function updateRings(dt) {
+    if (!state.rings.length) return;
+    const kept = [];
+    for (let i = 0; i < state.rings.length; i++) {
+      const ring = state.rings[i];
+      ring.age += dt;
+      if (ring.age < ring.life) kept.push(ring);
+    }
+    state.rings = kept;
+  }
+
+  function drawRings(c) {
+    if (!state.rings.length) return;
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < state.rings.length; i++) {
+      const ring = state.rings[i];
+      const k = ring.age / ring.life;
+      const rad = ring.r1 * (1 - Math.pow(1 - k, 3));
+      c.globalAlpha = (1 - k) * 0.85;
+      c.strokeStyle = ring.color;
+      c.lineWidth = 1.5 + 5 * (1 - k);
+      c.beginPath();
+      c.arc(ring.x, ring.y, rad, 0, Math.PI * 2);
+      c.stroke();
+      c.globalAlpha = (1 - k) * 0.28;
+      c.lineWidth = 2 + 12 * (1 - k);
+      c.stroke();
     }
     c.restore();
   }
@@ -886,7 +949,6 @@
     const dt = Math.max(0.001, Math.min(0.05, dtRaw));
     if (dtRaw > 0) avgFps = avgFps * 0.94 + (1 / Math.min(0.5, dtRaw)) * 0.06;
 
-    frameCount++;
     grainFrame++;
 
     // Frame payload is stale if the game loop stopped (tab hidden / fatal error).
@@ -908,11 +970,13 @@
       state.alarmPulse = Math.max(0, state.alarmPulse - dt * 0.2);
     }
 
-    if (fresh) updateConfetti(dt);
+    if (fresh) { updateConfetti(dt); updateRings(dt); }
 
     // Auto-dismiss hint after the first real shot (destruction) or when a non-default weapon got fired.
     if (frame && (frame.destructionPct > 0.4 || frame.thermites && frame.thermites.length > 0)) dismissHint();
     if (fresh && frame) checkMilestones(frame);
+    if (fresh && frame) checkCombo(frame);
+    if (fresh && frame) checkUnlock(frame);
 
     // DOM chips (skip in screenshot mode).
     if (hintEl) hintEl.style.display = screenshot ? 'none' : '';
@@ -945,6 +1009,7 @@
       drawEmbers(ctx, frame, time);
       for (let i = 0; i < state.civilians.length; i++) drawCivilian(ctx, state.civilians[i], simTime + time * 0.25);
       drawConfetti(ctx, 'world');
+      drawRings(ctx);
       ctx.restore();
 
       // Screen-space layer.

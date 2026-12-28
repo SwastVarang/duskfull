@@ -1,134 +1,138 @@
-/* DUSKFALL — storybook toy UI overrides.
- * Matte plum panels + chunky cream buttons + Baloo 2 type: reads as a toy,
- * not a glassy dashboard. Loaded after the bundle CSS (assets/index-*.css);
- * !important is used where the bundle must be beaten.
- * DOM kid-layer pieces (#df-tapcue, #df-wow) are styled in enhance.js. */
-
-/* Type — one friendly rounded voice everywhere */
+/* DUSKFALL — premium glass UI overrides.
+ * Frosted indigo glass, accent-tinted weapon cards, saturated gradient
+ * buttons: the polished destruction-sandbox look, kept kid-readable.
+ * Loaded after the bundle CSS (assets/index-*.css); !important beats the
+ * bundle where needed. Kid-layer pieces (#df-tapcue, #df-wow) are styled
+ * in enhance.js. */
 body, #ui-root, button, select, input {
   font-family: "Baloo 2", ui-rounded, "SF Pro Rounded", system-ui, sans-serif !important;
 }
 
-/* Panels — solid matte plum, warm cream edge (no glassy gradient wash) */
+/* ---------- Panels: frosted indigo glass with a warm rim light ---------- */
 .bottom-dock, .shop-card, .stats-drawer, .challenge-bar, .daily-bar,
 .brand-chip, .threat-pill {
-  background: #352739 !important;
-  border: 2px solid #ffd9a0 !important;
+  background: linear-gradient(165deg, rgba(38, 28, 70, 0.86), rgba(18, 14, 38, 0.82)) !important;
+  border: 1px solid rgba(255, 200, 140, 0.45) !important;
   border-radius: 20px !important;
-  box-shadow: 0 12px 32px rgba(43, 20, 16, 0.45) !important;
-  -webkit-backdrop-filter: blur(6px) saturate(1.1) !important;
-  backdrop-filter: blur(6px) saturate(1.1) !important;
+  box-shadow: 0 14px 36px rgba(10, 6, 26, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(1.5) !important;
+  backdrop-filter: blur(14px) saturate(1.5) !important;
 }
 .bottom-dock { border-radius: 24px !important; padding: 10px 12px !important; }
 .shop-card { border-radius: 24px !important; }
 
-/* Brand — tilted toy logo */
+/* Brand — gold-to-rose gradient wordmark */
 .brand-chip {
-  color: #ffe9c9 !important;
-  font-size: 16px !important;
+  font-size: 17px !important;
   font-weight: 800 !important;
-  letter-spacing: 0.04em !important;
+  letter-spacing: 0.06em !important;
   border-radius: 14px !important;
   transform: rotate(-2deg) !important;
-  text-shadow: 0 2px 0 rgba(90, 40, 20, 0.45) !important;
+  background: linear-gradient(90deg, #ffd98f, #ff9a5c 55%, #ff7a8a) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  filter: drop-shadow(0 2px 0 rgba(60, 20, 40, 0.45)) !important;
 }
 
-/* Weapon cards — big cream toy buttons a toddler hand can hit */
+/* ---------- Weapon cards: accent-tinted glass, glowing when active ---------- */
 .w-card {
-  background: #fff3de !important;
-  border: 2px solid #8a5a3b !important;
-  border-bottom: 4px solid #8a5a3b !important;
+  background: #2b2144 !important;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--accent, #7744ff) 34%, rgba(26, 18, 48, 0.92)), rgba(26, 18, 48, 0.92) 62%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  border-bottom: 3px solid var(--accent, #7744ff) !important;
   border-radius: 18px !important;
   min-height: 64px !important;
   padding: 8px 4px !important;
-  color: #6b4226 !important;
-  box-shadow: 0 4px 10px rgba(43, 20, 16, 0.25) !important;
-  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.15s ease, box-shadow 0.15s ease !important;
+  color: #fff3e2 !important;
+  box-shadow: 0 6px 16px rgba(10, 6, 26, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease, background 0.18s ease !important;
 }
 .w-card:hover {
-  background: #ffe9c9 !important;
-  transform: translateY(-3px) scale(1.03) !important;
+  transform: translateY(-3px) scale(1.04) !important;
+  box-shadow: 0 10px 22px rgba(10, 6, 26, 0.5), 0 0 16px -4px var(--accent, #7744ff), inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
 }
 .w-card.active {
-  background: #ffb35c !important;
-  border-color: #57331d !important;
-  box-shadow: 0 0 0 4px #ffd166, 0 8px 18px rgba(43, 20, 16, 0.35) !important;
-  transform: scale(1.06) !important;
+  background: #3a2a5e !important;
+  background: linear-gradient(165deg, var(--accent, #7744ff), color-mix(in srgb, var(--accent, #7744ff) 52%, #1c1430)) !important;
+  border-color: rgba(255, 255, 255, 0.65) !important;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35), 0 0 22px -2px var(--accent, #7744ff), 0 10px 20px rgba(10, 6, 26, 0.45) !important;
+  transform: scale(1.07) !important;
+  animation: dfCardPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
+@keyframes dfCardPop {
+  0% { transform: scale(1.22); }
+  100% { transform: scale(1.07); }
 }
 .w-card:active { transform: scale(0.95) !important; }
-.w-name { color: #6b4226 !important; font-size: 11.5px !important; font-weight: 800 !important; }
-.w-card.active .w-name { color: #57331d !important; }
-.w-key { color: #b07a4a !important; opacity: 0.85 !important; }
-.w-icon { width: 38px !important; height: 38px !important; }
+.w-name { color: #fff3e2 !important; font-size: 11.5px !important; font-weight: 800 !important; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4) !important; }
+.w-card.active .w-name { color: #ffffff !important; }
+.w-key { color: #ffd9a0 !important; opacity: 0.75 !important; }
+.w-icon { width: 38px !important; height: 38px !important; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35)) !important; }
 .w-icon svg { width: 100% !important; height: 100% !important; }
 .w-lock { border-radius: 16px !important; }
 
-/* Tabs & top buttons — chunky pills with a toy-button bottom edge */
+/* ---------- Tabs & top buttons ---------- */
 .tab-pill {
-  background: #ffe9c9 !important;
-  color: #7a4a21 !important;
-  border: 2px solid #8a5a3b !important;
-  border-bottom: 3px solid #8a5a3b !important;
+  background: rgba(255, 255, 255, 0.09) !important;
+  color: #ffe9c9 !important;
+  border: 1px solid rgba(255, 200, 140, 0.4) !important;
   border-radius: 999px !important;
   font-weight: 800 !important;
   padding: 5px 12px !important;
-  transition: transform 0.12s ease, background 0.12s ease !important;
+  transition: transform 0.12s ease, background 0.12s ease, box-shadow 0.12s ease !important;
 }
 .tab-pill.active {
-  background: #ffb35c !important;
-  color: #57331d !important;
-  box-shadow: 0 3px 0 #8a5a3b !important;
+  background: linear-gradient(135deg, #ffb35c, #ff8a5c) !important;
+  color: #4a2410 !important;
+  border-color: rgba(255, 255, 255, 0.6) !important;
+  box-shadow: 0 4px 14px rgba(255, 150, 80, 0.45) !important;
 }
-.tab-pill:active { transform: translateY(2px) !important; }
+.tab-pill:active { transform: scale(0.94) !important; }
 
 .top-btn, .tp-btn {
-  background: #fff3de !important;
-  color: #6b4226 !important;
-  border: 2px solid #8a5a3b !important;
-  border-bottom: 4px solid #8a5a3b !important;
+  background: linear-gradient(165deg, rgba(52, 40, 88, 0.9), rgba(24, 18, 46, 0.9)) !important;
+  color: #ffe9c9 !important;
+  border: 1px solid rgba(255, 200, 140, 0.5) !important;
   border-radius: 999px !important;
-  box-shadow: 0 3px 0 rgba(90, 58, 44, 0.55) !important;
+  box-shadow: 0 4px 12px rgba(10, 6, 26, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.15) !important;
   font-weight: 800 !important;
-  transition: transform 0.1s ease, box-shadow 0.1s ease !important;
+  -webkit-backdrop-filter: blur(10px) saturate(1.4) !important;
+  backdrop-filter: blur(10px) saturate(1.4) !important;
+  transition: transform 0.12s ease, box-shadow 0.12s ease !important;
 }
-.top-btn:active, .tp-btn:active {
-  transform: translateY(2px) !important;
-  box-shadow: 0 1px 0 rgba(90, 58, 44, 0.55) !important;
-}
-.tp-btn.pressed { transform: scale(0.92) !important; }
+.top-btn:active, .tp-btn:active { transform: scale(0.92) !important; }
+.tp-btn.pressed { transform: scale(0.9) !important; box-shadow: 0 0 14px -2px #ffd166 !important; }
 
 select {
-  background: #352739 !important;
+  background: rgba(26, 18, 48, 0.9) !important;
   color: #ffe9c9 !important;
-  border: 2px solid #8a5a3b !important;
+  border: 1px solid rgba(255, 200, 140, 0.5) !important;
   border-radius: 12px !important;
   font-weight: 700 !important;
 }
 
-/* Detonate — one big friendly coral button (solid, chunky, no gradient) */
+/* ---------- Detonate: saturated coral-to-orange gradient ---------- */
 .detonate-btn {
-  background: #ff6b4a !important;
-  border: 3px solid #ffe3b3 !important;
-  border-bottom: 5px solid #c7432b !important;
+  background: linear-gradient(135deg, #ff5e62, #ff9966) !important;
+  border: 2px solid rgba(255, 227, 179, 0.9) !important;
   border-radius: 999px !important;
   color: #fff8ec !important;
   font-weight: 800 !important;
-  text-shadow: 0 2px 0 rgba(120, 40, 20, 0.35) !important;
-  box-shadow: 0 6px 20px rgba(255, 107, 74, 0.45) !important;
+  letter-spacing: 0.12em !important;
+  text-shadow: 0 2px 0 rgba(140, 30, 20, 0.4) !important;
+  box-shadow: 0 8px 26px rgba(255, 110, 80, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
   transition: transform 0.12s ease !important;
   animation: detonatePulse 2.2s ease-in-out infinite !important;
 }
-.detonate-btn:hover {
-  transform: translate(-50%, -2px) scale(1.06) !important;
-}
+.detonate-btn:hover { transform: translate(-50%, -2px) scale(1.06) !important; }
 .detonate-btn:active { transform: translate(-50%, 2px) scale(0.97) !important; }
 @keyframes detonatePulse {
-  0%, 100% { box-shadow: 0 6px 20px rgba(255, 107, 74, 0.4); }
-  50% { box-shadow: 0 6px 28px rgba(255, 107, 74, 0.65); }
+  0%, 100% { box-shadow: 0 8px 26px rgba(255, 110, 80, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
+  50% { box-shadow: 0 8px 34px rgba(255, 110, 80, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
 }
 
-/* Dock "look at me" bounce after the first blast (class added by enhance.js;
-   keyframes preserve the dock's translateX(-50%) centering) */
+/* Dock "look at me" bounce after the first blast (preserve centering) */
 @keyframes dfDockBounce {
   0%, 100% { transform: translateX(-50%) translateY(0) scale(1); }
   25% { transform: translateX(-50%) translateY(-12px) scale(1.03); }
@@ -137,7 +141,7 @@ select {
 }
 .bottom-dock.df-dock-bounce { animation: dfDockBounce 0.9s ease !important; }
 
-/* Threat warning (gentle, not alarming for little kids) */
+/* Threat warning (gentle) */
 @keyframes threatPulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.72; }
@@ -147,48 +151,48 @@ select {
 }
 
 /* Toast + cards entrance */
-.toast.show { animation: toastIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) !important; }
+.toast.show { animation: toastIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) !important; }
 @keyframes toastIn {
-  from { opacity: 0; transform: translate(-50%, 10px) scale(0.9); }
+  from { opacity: 0; transform: translate(-50%, 12px) scale(0.88); }
   to { opacity: 1; transform: translate(-50%, 0) scale(1); }
 }
-.shop-card, .cr-card { animation: cardIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) !important; }
+.shop-card, .cr-card { animation: cardIn 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) !important; }
 @keyframes cardIn {
-  from { opacity: 0; transform: scale(0.9); }
-  to { opacity: 1; transform: scale(1); }
+  from { opacity: 0; transform: scale(0.9) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
 }
 
-/* Power slider — chunky thumb */
+/* Power slider — premium spectrum track */
 #power-slider {
   -webkit-appearance: none !important;
   height: 8px !important;
   border-radius: 4px !important;
-  background: #6b4a3a !important;
+  background: linear-gradient(90deg, #5ee7ff, #b78bff 55%, #ff7a59) !important;
 }
 #power-slider::-webkit-slider-thumb {
   -webkit-appearance: none !important;
   width: 22px !important;
   height: 22px !important;
   border-radius: 50% !important;
-  background: #ffb35c !important;
-  border: 3px solid #57331d !important;
-  box-shadow: 0 3px 0 rgba(90, 58, 44, 0.55) !important;
+  background: #ffffff !important;
+  border: 3px solid #ff8a5c !important;
+  box-shadow: 0 3px 10px rgba(255, 138, 92, 0.6) !important;
   cursor: pointer !important;
 }
 
-/* Stats drawer / maps / shop rows */
+/* Stats drawer / maps */
 .stats-drawer { animation: slideIn 0.25s ease-out !important; }
 @keyframes slideIn {
   from { transform: translateX(-16px); opacity: 0; }
   to { transform: translateX(0); opacity: 1; }
 }
 .maps-grid::-webkit-scrollbar { width: 6px; }
-.maps-grid::-webkit-scrollbar-track { background: rgba(255, 243, 222, 0.08); border-radius: 3px; }
-.maps-grid::-webkit-scrollbar-thumb { background: rgba(255, 217, 160, 0.4); border-radius: 3px; }
-.map-tile { transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1) !important; }
+.maps-grid::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.06); border-radius: 3px; }
+.maps-grid::-webkit-scrollbar-thumb { background: rgba(255, 200, 140, 0.45); border-radius: 3px; }
+.map-tile { transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease !important; }
 .map-tile:hover {
   transform: translateY(-3px) scale(1.02) !important;
-  box-shadow: 0 6px 16px rgba(43, 20, 16, 0.35) !important;
+  box-shadow: 0 8px 20px rgba(10, 6, 26, 0.5), 0 0 16px -4px #ffb35c !important;
 }
 
 /* Focus + touch feedback */
@@ -199,5 +203,5 @@ button:focus-visible, select:focus-visible {
 
 @media (prefers-reduced-motion: reduce) {
   .detonate-btn, .threat-pill[data-level="4"], .threat-pill[data-level="5"],
-  .bottom-dock.df-dock-bounce { animation: none !important; }
+  .bottom-dock.df-dock-bounce, .w-card.active { animation: none !important; }
 }

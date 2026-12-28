@@ -15,6 +15,10 @@ npm start            # dev server on http://localhost:8080 (node tools/serve.js)
 Open the page, click the skyline to fire. Everything is served with relative
 paths, so the folder can be dropped onto any static host (e.g. CrazyGames).
 
+**Ship list** (for a portal upload): `index.html`, `favicon.svg`,
+`enhance.js`, `enhance.css`, `assets/index-4934a88.js`,
+`assets/index-f9ee462.css`. Everything else is build tooling/source.
+
 ## How the game is assembled
 
 The playable game is a pre-built (minified) JS bundle that the author extended
@@ -23,7 +27,7 @@ with a **patch-based build** rather than a normal source tree:
 | Piece | Role |
 | --- | --- |
 | `assets/index-4934a88.js.original` | Pristine upstream bundle. **Never edit.** Build input. |
-| `tools/build-bundle.js` | The only supported way to change game code. Applies 111 asserted patches to the original, syntax-checks the result as an ES module, and only then writes `assets/index-4934a88.js`. If any anchor is missing/duplicated the build aborts and leaves the shipped bundle untouched. |
+| `tools/build-bundle.js` | The only supported way to change game code. Applies 119 asserted patches to the original, syntax-checks the result as an ES module, and only then writes `assets/index-4934a88.js`. If any anchor is missing/duplicated the build aborts and leaves the shipped bundle untouched. |
 | `assets/index-4934a88.js` | Built output — what `index.html` loads. Never hand-edit; rebuild instead. |
 | `enhance.js` | Runtime layer (pedestrians, alarm FX, vignette/grain, embers) drawn on an overlay canvas via the `window.__DUSKFALL__` hooks (`onFrame(payload)`, `onBlast(x, y, r, info)`) that `build-bundle.js` injects into the bundle. Plus the kid layer (below). |
 | `enhance.css` | Storybook toy UI overrides (matte plum panels, chunky cream buttons, Baloo 2 type), loaded after the bundle CSS. |
@@ -46,25 +50,37 @@ npm run check   # verify the committed bundle matches a fresh rebuild + syntax-c
 from what `tools/build-bundle.js` produces — i.e. someone edited the output by
 hand or changed a patch without rebuilding.
 
+The rebuilt bundle is minified with esbuild (whitespace + safe syntax
+transforms only; run `npm install` once so it's available). ~10 KB smaller,
+and the result is still syntax-checked before writing.
+
 To change game behaviour: add/edit a patch section in `tools/build-bundle.js`
 (every patch must anchor on a unique string), run `npm run build`, then commit
 **both** the builder change and the rebuilt bundle.
 
-### Storybook art direction + kid layer
+### Premium art direction + kid layer
 
-Built for very young players (three seconds to understand, no reading needed):
+Built for very young players (three seconds to understand, no reading needed)
+with a rich, saturated destruction-sandbox look:
 
-- **Matte storybook city** (builder section 6): per-building seeded facades in
-  cream/peach/rose/sage/sky/butter (no more dark plum slabs), warm plaster
-  fractured blocks, rounded windows, arched doors, a peachy magic-hour sky,
-  flat outlined clouds, rolling hills, lifted per-map skyline/ground colours,
-  glowing street lamps, and rooftop gardens / bunting / shop awnings.
-- **Chunky toy UI**: Baloo 2 type, solid matte panels, big cream weapon
-  buttons with thick brown edges, one big coral DETONATE button.
-- **30-second onboarding** (`enhance.js`): a pulsing **TAP!** pad cue over the
-  skyline until the first tap, confetti on every big blast, a weapon-dock
-  bounce after the first shot, and **WOW! / AMAZING! / SUPER!** badges with
-  confetti rain at destruction milestones.
+- **City** (builder sections 6–7): per-building seeded facades in saturated
+  cream/peach/rose/sage/sapphire/butter, warm plaster fractured blocks,
+  rounded windows, arched doors, a premium indigo→violet→coral→gold dusk sky
+  (plus refreshed day/night), flat outlined clouds, rolling hills, sky-aware
+  lifted skyline/ground colours, glowing street lamps, rooftop gardens,
+  festival bunting, and striped shop awnings.
+- **Toy-glass UI** (`enhance.css`): Baloo 2 type, frosted indigo glass panels,
+  accent-gradient weapon cards that glow when active, a saturated
+  coral→orange DETONATE button, spectrum power slider.
+- **Sandbox combos**: flood + lava = steam, EMP + frozen = CHAIN REACTION
+  (bonus damage + callout), seismic/flood shatter frozen blocks, thermite
+  melts freeze, and two newer toys — **Party Rockets** (seven coloured
+  bursts) and the **Fix-It Wand** (mend blocks, douse fires) for rebuild play.
+- **30-second onboarding** (`enhance.js`): a pulsing **TAP!** pad cue until
+  the first tap, impact shockwave rings + confetti on big blasts, a dock bounce
+  after the first shot, **WOW!** milestone badges, **COMBO x10!** callouts,
+  and a one-time **NEW TOY!** badge when a new weapon becomes affordable —
+  guided discovery without overwhelming.
 
 ## Suggested next steps
 
@@ -85,6 +101,6 @@ Deliberately not done here — listed so they aren't lost:
 5. **Tests for `enhance.js`.** The pedestrian/alarm simulation is pure-ish logic
    with no coverage; a small jsdom/node harness feeding fake `onFrame`/`onBlast`
    payloads would lock it in. CI currently only checks syntax + build drift.
-6. **Minify the built bundle.** Injected methods are readable, unminified code
-   (~34 KB over the original). Fine for clarity; run terser over the output if
-   file size ever matters for the portal.
+6. **More combo reactions.** The best sandbox moments are emergent (flood×lava,
+   EMP×freeze…). Each new reaction in `tools/build-bundle.js` is a few lines:
+   e.g. thermite+flood steam bursts, repair-during-storm, fireworks chains.

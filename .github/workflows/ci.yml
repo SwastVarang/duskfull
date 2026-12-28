@@ -15,4 +15,5 @@ jobs:
       # Fails if the committed bundle has drifted from tools/build-bundle.js
       # output (hand-edited build output / unrebuilt patch change), and
       # syntax-checks the owned JS files.
+      - run: npm ci
       - run: npm run check

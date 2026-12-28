@@ -44,9 +44,6 @@ function replaceOnce(label, find, repl) {
 function insertBefore(label, find, text) {
   replaceOnce(label, find, text + find);
 }
-function insertAfter(label, find, text) {
-  replaceOnce(label, find, find + text);
-}
 
 /* ================================================================== */
 /* 1. NEW WEAPONS: DATA + POWER SLIDERS + ICONS                        */
@@ -218,6 +215,7 @@ updateFloods(t) {
       let drag = 1 - 1.4 * depth * t;
       O.default.Body.setVelocity(b.body, { x: b.body.velocity.x * drag, y: b.body.velocity.y * drag });
       if (b.material === "glass" || b.isDebris) world.damageBlock(b, 34 * depth * t, pool.x, pos.y, false);
+      else if (b.frozen > 0) world.damageBlock(b, 20 * depth * t, pool.x, pos.y, false);
       else if (depth > 0.35) world.damageBlock(b, 7 * depth * t, pool.x, pos.y, false);
     }
     if (pool.level > 18) {
@@ -295,6 +293,7 @@ updateThermites(t) {
       let w = 1 - d / reach;
       let base = b.material === "steel" ? 102 : b.material === "concrete" ? 62 : 42;
       b.heat = Math.min(1, b.heat + 3 * t);
+      b.frozen = Math.max(0, b.frozen - t * 3);
       b.burning = Math.max(b.burning, 5);
       b.scorch = Math.min(1, b.scorch + 1.8 * t);
       this.world.damageBlock(b, base * w * mult * t, e.x, e.y, false);
@@ -341,6 +340,7 @@ fireShockwave(t, a) {
       let w = 1 - d / reach;
       O.default.Sleeping.set(b.body, false);
       O.default.Body.applyForce(b.body, b.body.position, { x: (dx / d) * w * w * 0.03 * b.body.mass, y: -w * w * 0.034 * b.body.mass });
+      if (b.frozen > 0) this.world.damageBlock(b, 34 * w, x, y, false);
     }
   }
   for (let i = 0; i < 3; i++) {
@@ -396,8 +396,8 @@ fireEMP(t, a) {
     O.default.Sleeping.set(b.body, false);
     hit.push(b);
     let falloff = 1 - (d / radius) * 0.6;
-    if (b.material === "steel") this.world.damageBlock(b, (b.maxHp * 0.3 + 16) * falloff * power, x, y, false);
-    else if (b.material === "glass") this.world.damageBlock(b, 36 * falloff * power, x, y, false);
+    if (b.material === "steel") this.world.damageBlock(b, (b.maxHp * 0.3 + 16) * falloff * power * (b.frozen > 0 ? 2.2 : 1), x, y, false);
+    else if (b.material === "glass") this.world.damageBlock(b, 36 * falloff * power * (b.frozen > 0 ? 1.8 : 1), x, y, false);
     else this.world.damageBlock(b, 8 * falloff * power, x, y, false);
     if (Math.random() < 0.4) {
       this.particles.spawn({
@@ -416,6 +416,7 @@ fireEMP(t, a) {
     }
   }
   let arcs = hit.filter((b) => this.world.blocks.indexOf(b) !== -1);
+  if (hit.some((b) => b.frozen > 0)) this.particles.addPopup(x, Math.max(120, y - 96), "CHAIN REACTION!", "#aee6ff", 1.15);
   for (let i = 0; i < Math.min(6, arcs.length); i++) {
     let b = arcs[Math.floor(Math.random() * arcs.length)];
     let tx = b.body.position.x, ty = b.body.position.y;
@@ -487,10 +488,10 @@ dfDebrisTint(a, r) {
   let v = a.id % 3, k = a.material + v;
   if (cache[k]) return cache[k];
   let P = {
-    concrete: [["#cdb096", "#ffcf9e"], ["#d9bd9c", "#ffd9ae"], ["#c2a184", "#ffc794"]],
-    steel: [["#7d8cab", "#ffc27a"], ["#8798b8", "#ffd093"], ["#72829f", "#f2b06a"]],
-    glass: [["#6fb0dc", "#b4eeff"], ["#5f9fd2", "#a2e4ff"], ["#7fbbe4", "#c4f4ff"]],
-    fuel: [["#c96a68", "#ff9b70"], ["#bd5f5f", "#ff8f60"], ["#d1786d", "#ffa67e"]]
+    concrete: [["#dcb287", "#ffd2a0"], ["#e3ba8a", "#ffdcb0"], ["#d3a276", "#ffc98f"]],
+    steel: [["#6d84ad", "#ffc27a"], ["#768fb8", "#ffd093"], ["#647da3", "#f2b06a"]],
+    glass: [["#5ea6dd", "#b4eeff"], ["#4f97d4", "#a2e4ff"], ["#6db1e2", "#c4f4ff"]],
+    fuel: [["#d96a68", "#ff9b70"], ["#cf5f60", "#ff8f60"], ["#e0786d", "#ffa67e"]]
   };
   let c = (P[a.material] || P.concrete)[v];
   cache[k] = Object.assign({}, r, { baseColor: c[0], rimColor: c[1] });
@@ -872,39 +873,39 @@ console.log("[6] storybook art direction (palettes, facades, scenery, decor)");
 
 // 6a. Material palettes (Vt) — matte warm plaster / storybook glass & steel
 //     instead of near-black plum slabs. Used by fractured blocks + debris.
-replaceOnce("vt concrete base", 'baseColor:"#2a2439"', 'baseColor:"#d9bc98"');
+replaceOnce("vt concrete base", 'baseColor:"#2a2439"', 'baseColor:"#dcab7d"');
 replaceOnce("vt concrete trim", 'trimColor:"#443a59"', 'trimColor:"#b08e64"');
 replaceOnce("vt concrete shard", 'shardColor:"#564c69"', 'shardColor:"#a98b6b"');
-replaceOnce("vt glass base", 'baseColor:"#274663"', 'baseColor:"#8cc3e8"');
+replaceOnce("vt glass base", 'baseColor:"#274663"', 'baseColor:"#7ab8e8"');
 replaceOnce("vt glass trim", 'trimColor:"#518ab0"', 'trimColor:"#6fa8cf"');
 replaceOnce("vt glass shard", 'shardColor:"#96eeff"', 'shardColor:"#bee9ff"');
-replaceOnce("vt steel base", 'baseColor:"#1d2130"', 'baseColor:"#8e9bb8"');
+replaceOnce("vt steel base", 'baseColor:"#1d2130"', 'baseColor:"#7e93bd"');
 replaceOnce("vt steel trim", 'trimColor:"#525875"', 'trimColor:"#6e7b9e"');
 replaceOnce("vt steel shard", 'shardColor:"#7680a1"', 'shardColor:"#9aa7c4"');
-replaceOnce("vt fuel base", 'baseColor:"#662834"', 'baseColor:"#c85a63"');
+replaceOnce("vt fuel base", 'baseColor:"#662834"', 'baseColor:"#d95f66"');
 replaceOnce("vt fuel trim", 'trimColor:"#b53f4b"', 'trimColor:"#e0786f"');
 replaceOnce("vt fuel shard", 'shardColor:"#eb5f50"', 'shardColor:"#f0917f"');
 
 // 6b. Sky themes — matte storybook magic-hour instead of purple AI wash.
-replaceOnce("day skyTop", 'skyTop:"#245aa8"', 'skyTop:"#4e9bd8"');
-replaceOnce("day skyUpper", 'skyUpper:"#4a8cd4"', 'skyUpper:"#79b4e6"');
-replaceOnce("day skyMid", 'skyMid:"#8bc3eb"', 'skyMid:"#aedbf5"');
-replaceOnce("day skyLow", 'skyLow:"#cbe5f7"', 'skyLow:"#e3f4fb"');
-replaceOnce("dusk skyTop", 'skyTop:"#140c29"', 'skyTop:"#4a5e8f"');
-replaceOnce("dusk skyUpper", 'skyUpper:"#2d1845"', 'skyUpper:"#97779f"');
-replaceOnce("dusk skyMid", 'skyMid:"#7d2f56"', 'skyMid:"#e08a6d"');
-replaceOnce("dusk skyLow", 'skyLow:"#d96254"', 'skyLow:"#f7af6d"');
-replaceOnce("dusk horizon", 'horizonGlow:"#ffbc6b"', 'horizonGlow:"#ffd98f"');
-replaceOnce("dusk cloudTop", 'cloudTop:"#4f2954"', 'cloudTop:"#a87b9e"');
-replaceOnce("dusk cloudMid", 'cloudMid:"#c95c63"', 'cloudMid:"#eba08f"');
-replaceOnce("night skyTop", 'skyTop:"#050614"', 'skyTop:"#131832"');
-replaceOnce("night skyUpper", 'skyUpper:"#0b0e29"', 'skyUpper:"#1f2547"');
-replaceOnce("night skyMid", 'skyMid:"#15193d"', 'skyMid:"#2b315f"');
-replaceOnce("night skyLow", 'skyLow:"#24224a"', 'skyLow:"#3d3f6e"');
-replaceOnce("night horizon", 'horizonGlow:"#3c2e5e"', 'horizonGlow:"#554b7e"');
-replaceOnce("night cloudTop", 'cloudTop:"#121633"', 'cloudTop:"#2a2f5c"');
-replaceOnce("night cloudMid", 'cloudMid:"#1e2348"', 'cloudMid:"#3a4068"');
-replaceOnce("night cloudRim", 'cloudRim:"#5c669e"', 'cloudRim:"#7c86b8"');
+replaceOnce("day skyTop", 'skyTop:"#245aa8"', 'skyTop:"#2f6fd0"');
+replaceOnce("day skyUpper", 'skyUpper:"#4a8cd4"', 'skyUpper:"#5ea9e6"');
+replaceOnce("day skyMid", 'skyMid:"#8bc3eb"', 'skyMid:"#9fd3f5"');
+replaceOnce("day skyLow", 'skyLow:"#cbe5f7"', 'skyLow:"#d8f2fd"');
+replaceOnce("dusk skyTop", 'skyTop:"#140c29"', 'skyTop:"#1d2b63"');
+replaceOnce("dusk skyUpper", 'skyUpper:"#2d1845"', 'skyUpper:"#6d3b8a"');
+replaceOnce("dusk skyMid", 'skyMid:"#7d2f56"', 'skyMid:"#d94f70"');
+replaceOnce("dusk skyLow", 'skyLow:"#d96254"', 'skyLow:"#ff8a4a"');
+replaceOnce("dusk horizon", 'horizonGlow:"#ffbc6b"', 'horizonGlow:"#ffc46b"');
+replaceOnce("dusk cloudTop", 'cloudTop:"#4f2954"', 'cloudTop:"#7a4a86"');
+replaceOnce("dusk cloudMid", 'cloudMid:"#c95c63"', 'cloudMid:"#f28b82"');
+replaceOnce("night skyTop", 'skyTop:"#050614"', 'skyTop:"#0a1030"');
+replaceOnce("night skyUpper", 'skyUpper:"#0b0e29"', 'skyUpper:"#17205c"');
+replaceOnce("night skyMid", 'skyMid:"#15193d"', 'skyMid:"#28337a"');
+replaceOnce("night skyLow", 'skyLow:"#24224a"', 'skyLow:"#3d3483"');
+replaceOnce("night horizon", 'horizonGlow:"#3c2e5e"', 'horizonGlow:"#5b4b9e"');
+replaceOnce("night cloudTop", 'cloudTop:"#121633"', 'cloudTop:"#1d2450"');
+replaceOnce("night cloudMid", 'cloudMid:"#1e2348"', 'cloudMid:"#333d75"');
+replaceOnce("night cloudRim", 'cloudRim:"#5c669e"', 'cloudRim:"#93a5e8"');
 
 // 6c. Intact-building facades (Xe.get): per-building seeded matte candy
 //     palette (cream/peach/rose/sage/sky/butter) chosen before the gradient,
@@ -912,7 +913,7 @@ replaceOnce("night cloudRim", 'cloudRim:"#5c669e"', 'cloudRim:"#7c86b8"');
 insertBefore(
   "facade palette pick",
   "let C=d.createLinearGradient(M,S,M+x,S);",
-  'let DFC=(()=>{let P=[["#f6e7c8","#ecd3a8","#f0dcba"],["#f8d8b4","#efb98c","#f2c69e"],["#f3d2c2","#e9b09e","#eebdac"],["#d8e4c2","#bccfa4","#c9d8b2"],["#d2e2f0","#aecfe8","#bed9ee"],["#faeec2","#f0da9c","#f5e5ae"]],D=[["#f0d3ac","#deb287","#e6bf98"],["#f0c49c","#dd9a72","#e5ad84"],["#eab5a6","#d48f83","#dfa293"],["#b3c2a6","#93a987","#a5b598"],["#a8bfd2","#87a2ba","#99b1c6"],["#eed9a8","#dec084","#e6cc95"]],N=[["#463c52","#382f46","#3f354e"],["#4d3f4a","#3e3242","#463848"],["#3f4658","#333a4c","#394153"]];if(m)return b?["#8fc6e8","#b5ddf5","#dcf2fc"]:k?["#2c4a6e","#3a5f8a","#4d789f"]:["#6d97bb","#8fb4d2","#b8d4e8"];let i=((t.id*2654435761)>>>0)%6;return k?N[((t.id*31)>>>0)%3]:b?P[i]:D[i]})();'
+  'let DFC=(()=>{let P=[["#f7e3b0","#eed09a","#f3dcb2"],["#f9dcae","#f2c184","#f6cf9c"],["#f6d3c4","#eeb09c","#f2c3ae"],["#d9e8c4","#c2d6a4","#cfdfae"],["#d0e4f4","#b6d3ec","#c4ddef"],["#faeec0","#f2dc96","#f6e7ae"]],D=[["#f2d5a0","#e3b57e","#ebc48d"],["#f5b183","#ec8f5f","#f09e6e"],["#ef9db0","#e07a92","#e88ca2"],["#9dc08f","#7da56d","#8db27e"],["#7fa8d9","#5d8cc0","#7099cb"],["#f7dc8a","#eec25e","#f2d074"]],N=[["#4a3a63","#3a2d52","#44365c"],["#54405c","#42324e","#4c3a56"],["#3f4a68","#323c5a","#39445f"]];if(m)return b?["#7fbfe9","#a9dcf7","#d5f0fc"]:k?["#24405f","#31567e","#406c99"]:["#4a7fb5","#6ea3d4","#9cc8ec"];let i=((t.id*2654435761)>>>0)%6;return k?N[((t.id*31)>>>0)%3]:b?P[i]:D[i]})();'
 );
 const FACADE_STOPS = [
   ['addColorStop(0,"#5a8ab8")', "addColorStop(0,DFC[0])"],
@@ -1062,7 +1063,7 @@ dfMix(hex, target, amt) {
 dfLayer(hex, theme, amt) {
   if (amt === undefined) amt = 0.55;
   if (!hex || hex[0] !== "#") return hex;
-  return theme && theme.isNight ? this.dfMix(hex, "#252b4a", 0.4) : this.dfMix(hex, "#f6c294", amt);
+  return theme && theme.isNight ? this.dfMix(hex, "#252b4a", 0.4) : this.dfMix(hex, "#ffb877", amt);
 }
 dfGroundColor(b, theme) {
   if (!b || !b.groundColor) return "#6b4c3e";
@@ -1070,8 +1071,8 @@ dfGroundColor(b, theme) {
 }
 dfHills(t, a, e, o) {
   let night = e && e.isNight, day = o === "day";
-  let h1 = night ? "#232850" : day ? "#a9c8a4" : "#a7b39b";
-  let h2 = night ? "#1b1f3e" : day ? "#8fb573" : "#87987b";
+  let h1 = night ? "#232850" : day ? "#a9c8a4" : "#8fae87";
+  let h2 = night ? "#1b1f3e" : day ? "#8fb573" : "#77916b";
   let seed = 7, s = "" + a.preset;
   for (let i = 0; i < s.length; i++) seed += s.charCodeAt(i) * 31;
   let rnd = function () { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
@@ -1235,6 +1236,144 @@ dfStreetLamps(t, a, e) {
 insertBefore("storybook draw methods", "drawLavaPools(t,a){for(let e of a.lavaPools)", STORY_METHODS);
 
 /* ================================================================== */
+/* 7. MORE TOYS: PARTY ROCKETS & FIX-IT WAND                           */
+/* ================================================================== */
+console.log("[7] party rockets + fix-it wand (defs, icons, triggers, fx)");
+
+replaceOnce(
+  "fireworks+repair defs",
+  "],Pe=Object.fromEntries(dt.map",
+  ',{id:"fireworks",category:"explosives",name:"Party Rockets",shortName:"Party",accent:"#ff5e8a",trigger:"target",unlockDollars:6e7,description:"Seven rockets burst into colour over the rooftops"}' +
+  ',{id:"repair",category:"elements",name:"Fix-It Wand",shortName:"Fix",accent:"#7be495",trigger:"target",unlockDollars:9e7,description:"Magic sparkles mend blocks & douse fires"}' +
+  "],Pe=Object.fromEntries(dt.map"
+);
+
+insertBefore(
+  "fireworks+repair icons",
+  "function Wt(t,a,e){",
+  'je.fireworks=\'<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><path d="M16 2v3M10 3.5l1.6 2.6M22 3.5l-1.6 2.6M7 8l2.8 1M25 8l-2.8 1" stroke="#ffd166" stroke-width="1.8" stroke-linecap="round"/><circle cx="9" cy="5" r="1.3" fill="#5ee7ff"/><circle cx="23" cy="5" r="1.3" fill="#b78bff"/><circle cx="16" cy="3" r="1.3" fill="#ffcf5c"/><path d="M16 8c2.4 2.8 3.6 5.6 3.6 9.2L16 21l-3.6-3.8C12.4 13.6 13.6 10.8 16 8z" fill="#ff5e8a"/><circle cx="16" cy="14.5" r="2.1" fill="#fff3dc"/><path d="M12.5 17.5l-2.8 4.2h3.4l.6-2.6zM19.5 17.5l2.8 4.2h-3.4l-.6-2.6z" fill="#ffb35c"/><path d="M14.6 21h2.8l-.7 5h-1.4z" fill="#8a5a3b"/></svg>\';' +
+  'je.repair=\'<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><path d="M7 25L19 13" stroke="#8a5a3b" stroke-width="3.4" stroke-linecap="round"/><path d="M21.5 4l1.7 3.8 4.1.4-3.1 2.7.9 4-3.6-2.1-3.6 2.1.9-4-3.1-2.7 4.1-.4z" fill="#ffcf5c" stroke="#c98a2b" stroke-width="1.2" stroke-linejoin="round"/><path d="M8 6v4M6 8h4M24 22v4M22 24h4" stroke="#7be495" stroke-width="2" stroke-linecap="round"/><circle cx="27" cy="10" r="1.6" fill="#7be495"/><circle cx="6" cy="15" r="1.6" fill="#a8ffb0"/></svg>\';'
+);
+
+replaceOnce(
+  "fireworks+repair triggers",
+  "break}}fireRailgun",
+  'case"fireworks":this.throwFireworks(o,r);break;case"repair":this.castRepair(o,r);break}}fireRailgun'
+);
+
+replaceOnce(
+  "fireworks+repair power sliders",
+  'case"emp":return ze;',
+  'case"emp":return ze;' +
+    'case"repair":return ze;' +
+    'case"fireworks":return bt("SHOW",function(t){return(6+t*8)|0+" rockets"},[{label:"7",value:20},{label:"9",value:150},{label:"11",value:700},{label:"14",value:2e3}]);'
+);
+
+replaceOnce(
+  "firework detonation",
+  ':t.kind==="nuke_bomb"&&(this.audio.playNuke()',
+  ':t.kind==="firework"?(' +
+    "this.audio.playExplosion(.35)," +
+    'this.world.applyBlast({x:t.x,y:t.y,radius:68*Math.min(2,Math.max(.5,this.blastMultiplier)),force:38,damage:26,shake:5,hitStop:.02,color:t.burstColor||"#ff5e8a"}),' +
+    'this.particles.emitShockwave(t.x,t.y,110,t.burstColor||"#ff5e8a",.45,8,.12),' +
+    'this.particles.addPopup(t.x,Math.max(110,t.y-40),["POP!","BANG!","OOOH!","AHHH!"][(Math.random()*4)|0],t.burstColor||"#ff5e8a",1),' +
+    "this.fwBurst(t)" +
+    '):t.kind==="nuke_bomb"&&(this.audio.playNuke()'
+);
+
+replaceOnce(
+  "firework projectile draw",
+  'else if(e.kind==="bomber_bomb")',
+  'else if(e.kind==="firework")(t.fillStyle=e.burstColor||"#ff5e8a",t.beginPath(),t.arc(0,0,6,0,Math.PI*2),t.fill(),t.fillStyle="#fff6e9",t.fillRect(-2,-2,4,4));else if(e.kind==="bomber_bomb")'
+);
+
+replaceOnce(
+  "fireworks+repair preview radius",
+  "emp:360,flood:150}[t]??0)",
+  "emp:360,flood:150,fireworks:130,repair:230}[t]??0)"
+);
+
+const PARTY_METHODS = `
+throwFireworks(t, a) {
+  this.audio.playMissileLaunch();
+  let cols = ["#ff5e8a", "#ffb35c", "#5ee7ff", "#b78bff", "#7be495", "#ffcf5c", "#ff7a59"];
+  let cx = Math.max(120, Math.min(H - 120, t));
+  let cy = Math.max(140, Math.min(720, a));
+  for (let i = 0; i < 7; i++) {
+    let ang = (i / 7) * Math.PI * 2 + Math.random() * 0.5;
+    let rad = 60 + Math.random() * 170;
+    let tx = Math.max(60, Math.min(H - 60, cx + Math.cos(ang) * rad));
+    let ty = Math.max(110, Math.min(740, cy + Math.sin(ang) * rad * 0.7));
+    let sx = 120 + i * 170 + Math.random() * 60;
+    let sy = 830;
+    let dx = tx - sx, dy = ty - sy;
+    let dist = Math.hypot(dx, dy) || 1;
+    let speed = 680 + Math.random() * 380;
+    this.projectiles.push({
+      kind: "firework",
+      x: sx, y: sy,
+      vx: (dx / dist) * speed, vy: (dy / dist) * speed,
+      targetX: tx, targetY: ty,
+      age: 0, maxAge: dist / speed + 0.02,
+      radius: 6, angle: Math.atan2(dy, dx),
+      burstColor: cols[i % cols.length]
+    });
+  }
+}
+fwBurst(p) {
+  for (let i = 0; i < 30; i++) {
+    let a = Math.random() * Math.PI * 2;
+    let sp = 120 + Math.random() * 300;
+    this.particles.spawn({
+      kind: "spark", x: p.x, y: p.y,
+      vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40,
+      size: 3.2, endSize: 0.6, life: 0.5 + Math.random() * 0.6,
+      color: Math.random() < 0.72 ? p.burstColor : "#fff3dc",
+      gravity: 260, drag: 0.96
+    });
+  }
+  for (let i = 0; i < 5; i++) {
+    this.particles.spawn({
+      kind: "dust",
+      x: p.x + (Math.random() - 0.5) * 50, y: p.y + (Math.random() - 0.5) * 30,
+      vx: (Math.random() - 0.5) * 90, vy: -30 - Math.random() * 50,
+      size: 12 + Math.random() * 12, endSize: 40 + Math.random() * 30,
+      life: 0.6 + Math.random() * 0.5, color: p.burstColor, alpha: 0.4,
+      gravity: -20, drag: 0.95
+    });
+  }
+}
+castRepair(t, a) {
+  let x = Math.max(70, Math.min(H - 70, t));
+  let y = Math.max(90, Math.min(776, a));
+  let mult = Math.min(2.2, Math.max(0.55, this.blastMultiplier));
+  let reach = 235 * mult;
+  this.audio.playLightning();
+  this.particles.emitShockwave(x, y, reach * 0.8, "#7be495", 0.5, 10, 0.1);
+  this.particles.addPopup(x, Math.max(120, y - 60), "FIXED!", "#7be495", 1.1);
+  let fixed = 0;
+  for (let b of this.world.blocks.slice()) {
+    if (b.isDebris) continue;
+    let d = Math.hypot(b.body.position.x - x, b.body.position.y - y);
+    if (d > reach) continue;
+    let wasBurning = b.burning > 0;
+    if (b.hp < b.maxHp) { b.hp = Math.min(b.maxHp, b.hp + b.maxHp * 0.45); fixed++; }
+    b.burning = 0;
+    b.scorch = Math.max(0, b.scorch - 0.7);
+    b.heat = 0;
+    if (wasBurning && Math.random() < 0.5) {
+      this.particles.spawn({ kind: "smoke", x: b.body.position.x, y: b.body.position.y - 6, vx: (Math.random() - 0.5) * 40, vy: -70 - Math.random() * 60, size: 14, endSize: 44, life: 0.9, color: "#eef6ff", alpha: 0.5, gravity: -50, drag: 0.95 });
+    }
+    if (Math.random() < 0.4) {
+      this.particles.spawn({ kind: "spark", x: b.body.position.x + (Math.random() - 0.5) * b.width, y: b.body.position.y + (Math.random() - 0.5) * b.height, vx: (Math.random() - 0.5) * 50, vy: -60 - Math.random() * 80, size: 2.6, endSize: 0.6, life: 0.5 + Math.random() * 0.4, color: Math.random() > 0.45 ? "#a8ffb0" : "#ffe9a8", gravity: -120, drag: 0.97 });
+    }
+  }
+  if (fixed === 0) this.particles.addPopup(x, Math.max(120, y - 92), "ALL NEW!", "#ffe9a8", 1.0);
+}
+`;
+insertBefore("party/repair methods", "update(t){this.updateProjectiles(t),this.updateDynamite(t)", PARTY_METHODS);
+
+/* ================================================================== */
 /* WRITE + VERIFY                                                      */
 /* ================================================================== */
 const tmpCheck = path.join(__dirname, "_check.mjs");
@@ -1249,17 +1388,37 @@ try {
 }
 fs.unlinkSync(tmpCheck);
 
+// Minify (whitespace + safe syntax transforms only; identifiers untouched so
+// no runtime string lookups can break). The upstream bundle is already
+// minified — this mainly compresses our injected, readable methods.
+let OUT_CODE = c;
+try {
+  const esbuild = require("esbuild");
+  OUT_CODE = esbuild.transformSync(c, {
+    loader: "js",
+    minifyWhitespace: true,
+    minifySyntax: true,
+    minifyIdentifiers: false
+  }).code;
+} catch (err) {
+  if (err && err.code === "MODULE_NOT_FOUND") {
+    console.error("esbuild missing — run `npm install` before building.");
+    process.exit(1);
+  }
+  throw err;
+}
+
 if (process.argv.includes("--check")) {
   const committed = fs.existsSync(OUT) ? fs.readFileSync(OUT, "utf8") : null;
-  if (committed !== c) {
+  if (committed !== OUT_CODE) {
     console.error(`[check] DRIFT: ${path.relative(ROOT, OUT)} does not match a fresh rebuild (${applied} patches).`);
     console.error("[check] Run `node tools/build-bundle.js` and commit the rebuilt bundle.");
     process.exit(1);
   }
-  console.log(`[check] OK: committed bundle matches fresh rebuild (${applied} patches, ${Buffer.byteLength(c, "utf8")} bytes).`);
+  console.log(`[check] OK: committed bundle matches fresh rebuild (${applied} patches, ${Buffer.byteLength(OUT_CODE, "utf8")} bytes).`);
   process.exit(0);
 }
 
-fs.writeFileSync(OUT, c, "utf8");
+fs.writeFileSync(OUT, OUT_CODE, "utf8");
 console.log(`Applied ${applied} patches.`);
-console.log(`Wrote ${path.relative(ROOT, OUT)} (${Buffer.byteLength(c, "utf8")} bytes, ${c.length - originalLength} chars over original).`);
+console.log(`Wrote ${path.relative(ROOT, OUT)} (${Buffer.byteLength(OUT_CODE, "utf8")} bytes minified from ${Buffer.byteLength(c, "utf8")} unminified; original was ${originalLength} chars).`);
