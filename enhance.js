@@ -93,6 +93,7 @@
   let alarmVigGrad = null;
   let beaconRedGrad = null;
   let beaconBlueGrad = null;
+  let cloudShadowGrad = null;
 
   let grainFrame = 0;
   let avgFps = 60;
@@ -122,6 +123,7 @@
       state.alarmPulse = Math.max(state.alarmPulse, r >= 330 ? 0.95 : 0.62);
     }
     if (r >= 90) spawnConfetti(x, y, Math.min(26, 10 + ((r / 14) | 0)), 'world');
+    if (r >= 115) spawnDust(x, Math.min(y + r * 0.55, 792), 5, 'world');
     if (r >= 60) {
       state.rings.push({
         x: x, y: y,
@@ -218,6 +220,10 @@
     beaconBlueGrad.addColorStop(0, 'rgba(70,140,255,0.5)');
     beaconBlueGrad.addColorStop(0.45, 'rgba(60,124,255,0.16)');
     beaconBlueGrad.addColorStop(1, 'rgba(60,124,255,0)');
+    // Soft cloud-shadow blob (drawn squashed and drifting in tick).
+    cloudShadowGrad = ctx.createRadialGradient(0, 0, 8, 0, 0, 220);
+    cloudShadowGrad.addColorStop(0, 'rgba(18,12,36,0.55)');
+    cloudShadowGrad.addColorStop(1, 'rgba(18,12,36,0)');
   }
 
   /* ------------------------------------------------------------------ */
@@ -412,6 +418,28 @@
     if (state.confetti.length > 240) state.confetti.splice(0, state.confetti.length - 240);
   }
 
+  function spawnDust(x, y, n, space) {
+    if (REDUCED_MOTION) return;
+    for (let i = 0; i < n; i++) {
+      state.confetti.push({
+        x: x + (Math.random() - 0.5) * 26,
+        y: y + (Math.random() - 0.5) * 10,
+        vx: (Math.random() - 0.5) * 90,
+        vy: -(18 + Math.random() * 42),
+        rot: 0, vr: 0,
+        w: 6 + Math.random() * 9,
+        h: 6,
+        color: '#c9b3a6',
+        age: 0,
+        life: 0.7 + Math.random() * 0.5,
+        phase: Math.random() * Math.PI * 2,
+        shape: 'puff',
+        space: space
+      });
+    }
+    if (state.confetti.length > 240) state.confetti.splice(0, state.confetti.length - 240);
+  }
+
   function confettiRain() {
     if (REDUCED_MOTION) return;
     for (let i = 0; i < 64; i++) spawnConfetti(Math.random() * vw, -10 - Math.random() * 50, 1, 'screen');
@@ -424,7 +452,7 @@
       const p = state.confetti[i];
       p.age += dt;
       if (p.age >= p.life) continue;
-      p.vy += (p.space === 'screen' ? 300 : 480) * dt;
+      p.vy += (p.shape === 'puff' ? -50 : p.space === 'screen' ? 300 : 480) * dt;
       p.vx *= Math.exp(-(p.space === 'screen' ? 0.25 : 1.1) * dt);
       p.x += p.vx * dt;
       p.y += p.vy * dt;
@@ -449,10 +477,17 @@
       c.save();
       c.globalAlpha = fade;
       c.translate(p.x, p.y);
-      c.rotate(p.rot);
-      c.scale(flutter, 1);
       c.fillStyle = p.color;
-      c.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      if (p.shape === 'puff') {
+        c.globalAlpha = fade * 0.38;
+        c.beginPath();
+        c.arc(0, 0, p.w + p.age * 26, 0, Math.PI * 2);
+        c.fill();
+      } else {
+        c.rotate(p.rot);
+        c.scale(flutter, 1);
+        c.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      }
       c.restore();
     }
     c.restore();
@@ -662,6 +697,7 @@
         civ.z += civ.vz * sim;
         civ.vz -= 560 * sim;
         if (civ.z <= 0) {
+          if (civ.vz < -130) spawnDust(civ.x, civ.y, 3, 'world');
           civ.z = 0;
           civ.vz = 0;
         }
@@ -897,7 +933,28 @@
     state.alarmPhase += dt * (3.2 + 3.8 * Math.max(state.alarm, state.alarmPulse));
   }
 
-  function drawAlarmFx(c, showStatic) {
+  function drawCloudShadows(c, time) {
+    if (!cloudShadowGrad || REDUCED_MOTION) return;
+    c.save();
+    c.fillStyle = cloudShadowGrad;
+    for (let i = 0; i < 3; i++) {
+      const span = vw + 520;
+      const x = (((time * (9 + i * 3.5) + i * 480) % span) + span) % span - 260;
+      const y = vh * (0.42 + i * 0.16);
+      c.save();
+      c.translate(x, y);
+      c.rotate(-0.06);
+      c.scale(1.5, 0.42);
+      c.globalAlpha = 0.16;
+      c.beginPath();
+      c.arc(0, 0, 220, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
+    c.restore();
+  }
+
+  function drawAlarmFx(c) {
     const level = Math.max(state.alarm, state.alarmPulse * 0.85);
     if (level < 0.02) return;
 
@@ -1013,6 +1070,7 @@
       ctx.restore();
 
       // Screen-space layer.
+      if (!screenshot) drawCloudShadows(ctx, time);
       if (!screenshot) drawAlarmFx(ctx);
     }
 

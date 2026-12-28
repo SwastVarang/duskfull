@@ -27,7 +27,7 @@ with a **patch-based build** rather than a normal source tree:
 | Piece | Role |
 | --- | --- |
 | `assets/index-4934a88.js.original` | Pristine upstream bundle. **Never edit.** Build input. |
-| `tools/build-bundle.js` | The only supported way to change game code. Applies 119 asserted patches to the original, syntax-checks the result as an ES module, and only then writes `assets/index-4934a88.js`. If any anchor is missing/duplicated the build aborts and leaves the shipped bundle untouched. |
+| `tools/build-bundle.js` | The only supported way to change game code. Applies 123 asserted patches to the original, syntax-checks the result as an ES module, and only then writes `assets/index-4934a88.js`. If any anchor is missing/duplicated the build aborts and leaves the shipped bundle untouched. |
 | `assets/index-4934a88.js` | Built output — what `index.html` loads. Never hand-edit; rebuild instead. |
 | `enhance.js` | Runtime layer (pedestrians, alarm FX, vignette/grain, embers) drawn on an overlay canvas via the `window.__DUSKFALL__` hooks (`onFrame(payload)`, `onBlast(x, y, r, info)`) that `build-bundle.js` injects into the bundle. Plus the kid layer (below). |
 | `enhance.css` | Storybook toy UI overrides (matte plum panels, chunky cream buttons, Baloo 2 type), loaded after the bundle CSS. |
@@ -69,6 +69,9 @@ with a rich, saturated destruction-sandbox look:
   (plus refreshed day/night), flat outlined clouds, rolling hills, sky-aware
   lifted skyline/ground colours, glowing street lamps, rooftop gardens,
   festival bunting, and striped shop awnings.
+- **Detailed-realism pass**: painterly facade detail (window frames, glass
+  reflections, shop signs, AC units, parapet railings, drain pipes), beveled
+  and textured fractured blocks, landing/blast dust, drifting cloud shadows.
 - **Toy-glass UI** (`enhance.css`): Baloo 2 type, frosted indigo glass panels,
   accent-gradient weapon cards that glow when active, a saturated
   coral→orange DETONATE button, spectrum power slider.

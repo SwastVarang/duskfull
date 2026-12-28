@@ -1374,6 +1374,132 @@ castRepair(t, a) {
 insertBefore("party/repair methods", "update(t){this.updateProjectiles(t),this.updateDynamite(t)", PARTY_METHODS);
 
 /* ================================================================== */
+/* 8. DETAILED-REALISM PASS: painterly facades + shaded blocks         */
+/* ================================================================== */
+console.log("[8] facade detail (frames, reflections, signs, railings) + block shading");
+
+// 8a. Xe facade painter: new detail method on the cache class, called at the
+//     end of each floor's painting (cached sprite, so cost is one-time).
+insertBefore(
+  "facade detail method",
+  "get(t,a,e){e!==this.lastSky&&(this.cache.clear(),this.lastSky=e);",
+  `dfFacadeDetail(d,M,S,x,P,v,nf,t,m,b,k,B,I,z,ug,G){
+  d.save();
+  d.beginPath(); d.rect(M,S,x,P); d.clip();
+  if(m){
+    d.fillStyle=b?"rgba(255,255,255,0.20)":k?"rgba(140,190,255,0.10)":"rgba(255,220,190,0.14)";
+    d.beginPath(); d.moveTo(M+x*.18,S+P); d.lineTo(M+x*.48,S); d.lineTo(M+x*.66,S); d.lineTo(M+x*.36,S+P); d.closePath(); d.fill();
+    d.fillStyle="rgba(255,255,255,0.10)";
+    d.beginPath(); d.moveTo(M+x*.55,S+P); d.lineTo(M+x*.8,S); d.lineTo(M+x*.9,S); d.lineTo(M+x*.65,S+P); d.closePath(); d.fill();
+  } else {
+    d.fillStyle=b?"rgba(255,255,255,0.07)":"rgba(255,230,200,0.05)";
+    d.beginPath(); d.moveTo(M+x*.1,S+P); d.lineTo(M+x*.34,S); d.lineTo(M+x*.5,S); d.lineTo(M+x*.26,S+P); d.closePath(); d.fill();
+  }
+  d.fillStyle="rgba(30,20,35,0.06)";
+  for(let y=S+6;y<S+P-2;y+=7) d.fillRect(M,y,x,1);
+  d.fillStyle="rgba(255,255,255,0.05)";
+  for(let i=0;i<7;i++) d.fillRect(M+B()*x,S+B()*P,2,1.4);
+  let ao=d.createLinearGradient(0,S+P-9,0,S+P);
+  ao.addColorStop(0,"rgba(15,8,20,0)"); ao.addColorStop(1,"rgba(15,8,20,0.20)");
+  d.fillStyle=ao; d.fillRect(M,S+P-9,x,9);
+  d.restore();
+  d.strokeStyle="rgba(25,16,30,0.28)"; d.lineWidth=1;
+  for(let vi=0;vi<I;vi++){
+    let F=M+8+vi*z, j=Math.max(4,z*.58);
+    d.beginPath();
+    if(typeof d.roundRect==="function") d.roundRect(F,ug,j,G,2); else d.rect(F,ug,j,G);
+    d.stroke();
+  }
+  if(v>0 && B()>.6 && x>54){
+    let ax=M+10+B()*(x-40), ay=S+P-13;
+    d.fillStyle=b?"#9aa3ab":"#6e6878"; d.fillRect(ax,ay,17,11);
+    d.strokeStyle="rgba(20,14,28,0.4)"; d.strokeRect(ax+.5,ay+.5,16,10);
+    d.fillStyle="rgba(20,14,28,0.35)";
+    d.beginPath(); d.arc(ax+8,ay+5.5,3.4,0,Math.PI*2); d.fill();
+  }
+  if(t.id%3===0 && B()>.5){
+    let px=M+x-6;
+    d.strokeStyle="rgba(25,16,30,0.35)"; d.lineWidth=2.4;
+    d.beginPath(); d.moveTo(px,S+2); d.lineTo(px,S+P-2); d.stroke();
+    d.fillStyle="rgba(25,16,30,0.35)";
+    d.fillRect(px-2,S+P*.4,4,2); d.fillRect(px-2,S+P*.75,4,2);
+  }
+  if(v===nf-1){
+    d.fillStyle="rgba(25,16,30,0.4)";
+    for(let rx=M+3;rx<M+x-3;rx+=9) d.fillRect(rx,S-8,2,6);
+    d.fillRect(M,S-9,x,2);
+  }
+  if(v===0 && t.id%3===0 && x>70){
+    let sw=Math.min(x*.62,130), sx=M+(x-sw)/2, sy=S+3;
+    let cols=["#ff6b6b","#2ec4b6","#ffb35c","#7b61ff"];
+    d.fillStyle=cols[Math.floor(B()*cols.length)];
+    d.beginPath();
+    if(typeof d.roundRect==="function") d.roundRect(sx,sy,sw,15,5); else d.rect(sx,sy,sw,15);
+    d.fill();
+    d.fillStyle="rgba(255,255,255,0.92)";
+    let nb=3+Math.floor(B()*3);
+    for(let i=0;i<nb;i++) d.fillRect(sx+10+i*((sw-20)/nb),sy+5,(sw-20)/nb-5,5);
+    d.fillStyle="#ffe9b0";
+    for(let lx=sx+8;lx<sx+sw-4;lx+=16){ d.beginPath(); d.arc(lx,sy+18,1.8,0,Math.PI*2); d.fill(); }
+  }
+}
+`
+);
+replaceOnce(
+  "facade detail hook",
+  "d.fillRect(M+x-2,S,2,P)}let R={front:g",
+  "d.fillRect(M+x-2,S,2,P),this.dfFacadeDetail(d,M,S,x,P,v,s.length,t,m,b,k,B,I,z,_,G)}let R={front:g"
+);
+
+// 8b. Fractured blocks: bevel + material texture + outline definition.
+replaceOnce(
+  "block shade hook",
+  "t.globalAlpha=Math.max(0,Math.min(1,a.alpha))}if(a.scorch>.05&&",
+  "t.globalAlpha=Math.max(0,Math.min(1,a.alpha))}this.dfBlockShade(t,a,l,i,e);if(a.scorch>.05&&"
+);
+
+const BLOCK_SHADE_METHOD = `
+dfBlockShade(t, a, l, i, e) {
+  t.save();
+  t.fillStyle = "rgba(255,255,255,0.16)";
+  t.fillRect(-l, -i, a.width, 2);
+  t.fillStyle = "rgba(20,10,25,0.13)";
+  t.fillRect(-l, i - 3, a.width, 3);
+  t.fillStyle = "rgba(255,255,255,0.07)";
+  t.fillRect(-l, -i, 2, a.height);
+  t.strokeStyle = "rgba(22,13,30,0.32)";
+  t.lineWidth = 1;
+  t.strokeRect(-l + 0.5, -i + 0.5, a.width - 1, a.height - 1);
+  let h = (a.id * 2654435761) >>> 0;
+  let rnd = function () { h = (h * 1664525 + 1013904223) >>> 0; return h / 4294967296; };
+  if (a.material === "concrete") {
+    t.fillStyle = "rgba(60,40,30,0.10)";
+    for (let n = 0; n < 5; n++) t.fillRect(-l + rnd() * a.width, -i + rnd() * a.height, 2 + rnd() * 3, 1.4);
+    t.fillStyle = "rgba(255,255,255,0.08)";
+    for (let n = 0; n < 3; n++) t.fillRect(-l + rnd() * a.width, -i + rnd() * a.height, 2, 1.4);
+  } else if (a.material === "steel") {
+    t.fillStyle = "rgba(255,255,255,0.10)";
+    t.fillRect(-l, -i + a.height * 0.32, a.width, 1.4);
+    t.fillRect(-l, -i + a.height * 0.66, a.width, 1.4);
+    t.fillStyle = "rgba(15,20,35,0.16)";
+    t.fillRect(-l, -i + a.height * 0.32 + 1.4, a.width, 1.2);
+  } else if (a.material === "glass") {
+    t.fillStyle = "rgba(255,255,255,0.14)";
+    t.beginPath();
+    t.moveTo(-l + 3, i); t.lineTo(l * 0.1, -i); t.lineTo(l * 0.42, -i); t.lineTo(-l + 12, i);
+    t.closePath(); t.fill();
+    t.fillStyle = "rgba(120,190,240,0.10)";
+    t.fillRect(-l, i - 6, a.width, 6);
+  } else if (a.material === "fuel") {
+    t.fillStyle = "rgba(30,8,12,0.18)";
+    t.fillRect(-l, i - 5, a.width, 5);
+  }
+  t.restore();
+}
+`;
+insertBefore("block shade method", "drawLavaPools(t,a){for(let e of a.lavaPools)", BLOCK_SHADE_METHOD);
+
+/* ================================================================== */
 /* WRITE + VERIFY                                                      */
 /* ================================================================== */
 const tmpCheck = path.join(__dirname, "_check.mjs");
