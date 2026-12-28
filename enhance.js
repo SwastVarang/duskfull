@@ -10,6 +10,9 @@
  * Adds: a living street (pedestrians with panic AI), a city alarm that
  * reacts to real destruction, cinematic vignette + film grain, ambient
  * embers in a burning skyline, and a non-blocking first-minute hint.
+ *
+ * Kid layer: a big visual TAP! cue for first-time (pre-reading) players,
+ * confetti celebrations on blasts, and WOW! milestone badges.
  */
 (function () {
   'use strict';
@@ -25,6 +28,15 @@
   const CIV_COUNT = 22;
   const EMBER_COUNT = 34;
   const MAX_BLASTS = 10;
+  const CONFETTI_COLORS = ['#ff7a59', '#ffc94d', '#4fb3a9', '#f28bb4', '#7fb2e5', '#a8d66b'];
+  const MILESTONES = [
+    { pct: 15, word: 'WOW!', color: '#ffb35c' },
+    { pct: 35, word: 'AMAZING!', color: '#7fd1c0' },
+    { pct: 55, word: 'SUPER!', color: '#f28bb4' },
+    { pct: 75, word: 'INCREDIBLE!', color: '#ffcf5c' },
+    { pct: 90, word: 'SO CLOSE!', color: '#8fc6e8' },
+    { pct: 100, word: 'YOU DID IT!', color: '#ffb35c' }
+  ];
 
   const SHIRT_COLORS = [
     '#ff9468', '#ffd166', '#6ec6ff', '#7bd88f', '#c79bff',
@@ -51,7 +63,11 @@
     alarmPulse: 0,
     alarmPhase: 0,
     hintDismissed: false,
-    firstShotAt: 0
+    firstShotAt: 0,
+    confetti: [],
+    milestoneIdx: -1,
+    firstBlastDone: false,
+    dockBounced: false
   };
 
   let appEl = null;
@@ -60,6 +76,10 @@
   let ctx = null;
   let hintEl = null;
   let alarmEl = null;
+  let tapcueEl = null;
+  let wowEl = null;
+  let wowWordEl = null;
+  let wowTimer = 0;
   let grainPattern = null;
   let grainTile = null;
 
@@ -98,6 +118,12 @@
     if (state.blasts.length > MAX_BLASTS) state.blasts.shift();
     if (r >= 115 || meta.big || meta.nuclear) {
       state.alarmPulse = Math.max(state.alarmPulse, r >= 330 ? 0.95 : 0.62);
+    }
+    if (r >= 90) spawnConfetti(x, y, Math.min(26, 10 + ((r / 14) | 0)), 'world');
+    if (!state.firstBlastDone) {
+      state.firstBlastDone = true;
+      dismissHint();
+      bounceDockSoon();
     }
   };
 
@@ -211,7 +237,24 @@
       '#df-alarm .df-alm-dot{width:7px;height:7px;border-radius:50%;background:#ff5a44;box-shadow:0 0 9px #ff4b36;animation:dfAlm .7s steps(2,start) infinite}',
       '@keyframes dfAlm{0%{opacity:1}100%{opacity:.25}}',
       '@media (max-width:700px){#df-hint{font-size:11px;padding:7px 12px;gap:7px;top:max(50px,calc(env(safe-area-inset-top,0px) + 44px))}#df-hint .df-long{display:none}#df-alarm{font-size:9px;padding:4px 9px 4px 8px;top:max(52px,calc(env(safe-area-inset-top,0px) + 46px))}}',
-      '@media (prefers-reduced-motion:reduce){#df-hint .df-dot,#df-alarm .df-alm-dot{animation:none}}'
+      '@media (prefers-reduced-motion:reduce){#df-hint .df-dot,#df-alarm .df-alm-dot{animation:none}}',
+      '#df-tapcue{position:fixed;left:50%;top:41%;transform:translate(-50%,-50%);z-index:19;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:8px;opacity:0;transition:opacity .35s ease}',
+      '#df-tapcue.show{opacity:1}',
+      '#df-tapcue .df-tap-word{background:#ffd166;border:3px solid #8a5a3b;border-radius:999px;color:#6b3a1f;font-size:clamp(22px,5vw,32px);font-weight:800;letter-spacing:.04em;line-height:1;padding:7px 22px 9px;transform:rotate(-3deg);box-shadow:0 5px 0 rgba(90,58,44,.55);animation:dfTapBob .9s ease-in-out infinite alternate}',
+      '#df-tapcue .df-tap-core{position:relative;width:104px;height:104px;display:grid;place-items:center}',
+      '#df-tapcue .df-tap-pad{width:82px;height:82px;border-radius:50%;background:#fff6e9;border:4px solid #ff7a59;box-shadow:0 6px 0 rgba(160,60,35,.45);display:grid;place-items:center}',
+      '#df-tapcue .df-ring{position:absolute;inset:6px;border:4px solid rgba(255,122,89,.8);border-radius:50%;animation:dfRing 1.4s ease-out infinite}',
+      '#df-tapcue .df-ring2{animation-delay:.7s}',
+      '#df-tapcue .df-tap-arrow{animation:dfTapArrow .8s ease-in-out infinite alternate}',
+      '@keyframes dfRing{0%{transform:scale(.6);opacity:0}25%{opacity:.9}100%{transform:scale(1.3);opacity:0}}',
+      '@keyframes dfTapBob{from{transform:rotate(-3deg) translateY(0)}to{transform:rotate(-3deg) translateY(-6px)}}',
+      '@keyframes dfTapArrow{from{transform:translateY(0)}to{transform:translateY(9px)}}',
+      '#df-wow{position:fixed;left:50%;top:16%;z-index:19;pointer-events:none;display:flex;align-items:center;gap:10px;padding:8px 30px 11px;border-radius:999px;background:var(--df-wow-c,#ffb35c);border:4px solid #fff6e9;box-shadow:0 14px 34px rgba(43,20,16,.4),inset 0 -6px 0 rgba(90,58,44,.18);color:#6b3a1f;font-size:clamp(27px,6.5vw,44px);font-weight:800;line-height:1;letter-spacing:.02em;white-space:nowrap;opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(-4deg)}',
+      '#df-wow.show{animation:dfWowPop 1.9s cubic-bezier(.2,.9,.3,1.15) forwards}',
+      '#df-wow .df-wow-star{flex:0 0 auto;animation:dfStarSpin 5s linear infinite}',
+      '@keyframes dfWowPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-10deg)}16%{opacity:1;transform:translate(-50%,-50%) scale(1.14) rotate(2deg)}27%{transform:translate(-50%,-50%) scale(1) rotate(-3deg)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-62%) scale(.92) rotate(-3deg)}}',
+      '@keyframes dfStarSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}',
+      '@media (prefers-reduced-motion:reduce){#df-tapcue .df-ring,#df-tapcue .df-tap-word,#df-tapcue .df-tap-arrow,#df-wow .df-wow-star{animation:none}#df-wow.show{animation:none;opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-3deg)}}'
     ].join('');
     if (!document.getElementById('df-fx-css')) document.head.appendChild(style);
 
@@ -233,9 +276,37 @@
     alarmEl.innerHTML = '<span class="df-alm-dot"></span><span>Evacuation alert</span>';
     appEl.appendChild(alarmEl);
 
+    // Visual-only first-tap cue (pre-readers): pulsing tap pad + arrow, no text gate.
+    tapcueEl = document.createElement('div');
+    tapcueEl.id = 'df-tapcue';
+    tapcueEl.setAttribute('aria-hidden', 'true');
+    tapcueEl.innerHTML =
+      '<div class="df-tap-word">TAP!</div>' +
+      '<div class="df-tap-core">' +
+      '<span class="df-ring"></span><span class="df-ring df-ring2"></span>' +
+      '<div class="df-tap-pad"><svg width="52" height="52" viewBox="0 0 48 48" aria-hidden="true">' +
+      '<circle cx="24" cy="24" r="15" fill="none" stroke="#ff7a59" stroke-width="3" stroke-dasharray="5 6" stroke-linecap="round"/>' +
+      '<circle cx="24" cy="24" r="7.5" fill="#ff7a59"/>' +
+      '<path d="M24 4v5M24 39v5M4 24h5M39 24h5" stroke="#ffb35c" stroke-width="3.5" stroke-linecap="round"/>' +
+      '</svg></div></div>' +
+      '<svg class="df-tap-arrow" width="44" height="28" viewBox="0 0 40 26" aria-hidden="true">' +
+      '<path d="M4 4h32l-16 18z" fill="#ffb35c" stroke="#8a5a3b" stroke-width="3" stroke-linejoin="round"/></svg>';
+    appEl.appendChild(tapcueEl);
+
+    wowEl = document.createElement('div');
+    wowEl.id = 'df-wow';
+    wowEl.setAttribute('aria-hidden', 'true');
+    wowEl.innerHTML =
+      '<svg class="df-wow-star" width="34" height="34" viewBox="0 0 24 24" aria-hidden="true">' +
+      '<path d="M12 1.8l3.1 6.7 7.3.8-5.4 5 1.4 7.2L12 17.9l-6.4 3.6L7 14.3 1.6 9.3l7.3-.8z" fill="#fff6e9" stroke="#8a5a3b" stroke-width="1.2" stroke-linejoin="round"/></svg>' +
+      '<span id="df-wow-word">WOW!</span>';
+    appEl.appendChild(wowEl);
+    wowWordEl = wowEl.querySelector('#df-wow-word');
+
     // Show the hint once the game loop is pushing frames (bundle present).
     setTimeout(function () {
       if (!state.hintDismissed && state.frame && hintEl) hintEl.classList.add('show');
+      if (!state.hintDismissed && state.frame && tapcueEl) tapcueEl.classList.add('show');
     }, 650);
   }
 
@@ -243,10 +314,117 @@
     if (state.hintDismissed) return;
     state.hintDismissed = true;
     if (hintEl) hintEl.classList.remove('show');
+    if (tapcueEl) tapcueEl.classList.remove('show');
   }
 
   function onGlobalPointerDown(ev) {
     if (ev.target === canvas) dismissHint();
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* KID LAYER: dock bounce, WOW! badges, confetti                      */
+  /* ------------------------------------------------------------------ */
+  function bounceDockSoon() {
+    let tries = 0;
+    (function attempt() {
+      const dock = document.querySelector('.bottom-dock');
+      if (dock && !state.dockBounced) {
+        state.dockBounced = true;
+        dock.classList.add('df-dock-bounce');
+        setTimeout(function () { dock.classList.remove('df-dock-bounce'); }, 1000);
+      } else if (tries++ < 24) {
+        setTimeout(attempt, 120);
+      }
+    })();
+  }
+
+  function showWow(word, color) {
+    if (!wowEl || !wowWordEl) return;
+    wowWordEl.textContent = word;
+    wowEl.style.setProperty('--df-wow-c', color);
+    wowEl.classList.remove('show');
+    void wowEl.offsetWidth;
+    wowEl.classList.add('show');
+    clearTimeout(wowTimer);
+    wowTimer = setTimeout(function () { wowEl.classList.remove('show'); }, REDUCED_MOTION ? 1500 : 1900);
+  }
+
+  function checkMilestones(frame) {
+    const pct = frame.destructionPct || 0;
+    if (pct < 4) state.milestoneIdx = -1;
+    while (state.milestoneIdx + 1 < MILESTONES.length && pct >= MILESTONES[state.milestoneIdx + 1].pct) {
+      state.milestoneIdx++;
+      const m = MILESTONES[state.milestoneIdx];
+      showWow(m.word, m.color);
+      confettiRain();
+    }
+  }
+
+  function spawnConfetti(x, y, n, space) {
+    if (REDUCED_MOTION) return;
+    for (let i = 0; i < n; i++) {
+      state.confetti.push({
+        x: x, y: y,
+        vx: (Math.random() - 0.5) * (space === 'screen' ? 90 : 320),
+        vy: space === 'screen' ? 30 + Math.random() * 110 : -(110 + Math.random() * 230),
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 14,
+        w: 5 + Math.random() * 6,
+        h: 3 + Math.random() * 4,
+        color: CONFETTI_COLORS[(Math.random() * CONFETTI_COLORS.length) | 0],
+        age: 0,
+        life: space === 'screen' ? 2.3 + Math.random() * 1.1 : 1.0 + Math.random() * 0.7,
+        phase: Math.random() * Math.PI * 2,
+        space: space
+      });
+    }
+    if (state.confetti.length > 240) state.confetti.splice(0, state.confetti.length - 240);
+  }
+
+  function confettiRain() {
+    if (REDUCED_MOTION) return;
+    for (let i = 0; i < 64; i++) spawnConfetti(Math.random() * vw, -10 - Math.random() * 50, 1, 'screen');
+  }
+
+  function updateConfetti(dt) {
+    if (!state.confetti.length) return;
+    const kept = [];
+    for (let i = 0; i < state.confetti.length; i++) {
+      const p = state.confetti[i];
+      p.age += dt;
+      if (p.age >= p.life) continue;
+      p.vy += (p.space === 'screen' ? 300 : 480) * dt;
+      p.vx *= Math.exp(-(p.space === 'screen' ? 0.25 : 1.1) * dt);
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.rot += p.vr * dt;
+      kept.push(p);
+    }
+    state.confetti = kept;
+  }
+
+  function drawConfetti(c, space) {
+    let any = false;
+    for (let i = 0; i < state.confetti.length; i++) {
+      if (state.confetti[i].space === space) { any = true; break; }
+    }
+    if (!any) return;
+    c.save();
+    for (let i = 0; i < state.confetti.length; i++) {
+      const p = state.confetti[i];
+      if (p.space !== space) continue;
+      const fade = Math.min(1, (p.life - p.age) / 0.35);
+      const flutter = 0.25 + 0.75 * Math.abs(Math.cos(p.age * 9 + p.phase));
+      c.save();
+      c.globalAlpha = fade;
+      c.translate(p.x, p.y);
+      c.rotate(p.rot);
+      c.scale(flutter, 1);
+      c.fillStyle = p.color;
+      c.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      c.restore();
+    }
+    c.restore();
   }
 
   /* ------------------------------------------------------------------ */
@@ -730,11 +908,16 @@
       state.alarmPulse = Math.max(0, state.alarmPulse - dt * 0.2);
     }
 
+    if (fresh) updateConfetti(dt);
+
     // Auto-dismiss hint after the first real shot (destruction) or when a non-default weapon got fired.
     if (frame && (frame.destructionPct > 0.4 || frame.thermites && frame.thermites.length > 0)) dismissHint();
+    if (fresh && frame) checkMilestones(frame);
 
     // DOM chips (skip in screenshot mode).
     if (hintEl) hintEl.style.display = screenshot ? 'none' : '';
+    if (tapcueEl) tapcueEl.style.display = screenshot ? 'none' : '';
+    if (wowEl) wowEl.style.display = screenshot ? 'none' : '';
     if (alarmEl) {
       const showAlarm = !screenshot && (state.alarm > 0.34 || state.alarmPulse > 0.4);
       alarmEl.classList.toggle('show', showAlarm);
@@ -761,6 +944,7 @@
 
       drawEmbers(ctx, frame, time);
       for (let i = 0; i < state.civilians.length; i++) drawCivilian(ctx, state.civilians[i], simTime + time * 0.25);
+      drawConfetti(ctx, 'world');
       ctx.restore();
 
       // Screen-space layer.
@@ -786,6 +970,8 @@
         ctx.restore();
       }
     }
+
+    if (!screenshot) drawConfetti(ctx, 'screen');
   }
 
   /* ------------------------------------------------------------------ */

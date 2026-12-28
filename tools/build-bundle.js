@@ -487,10 +487,10 @@ dfDebrisTint(a, r) {
   let v = a.id % 3, k = a.material + v;
   if (cache[k]) return cache[k];
   let P = {
-    concrete: [["#3a324e", "#ffb489"], ["#463c5e", "#ffc39a"], ["#302a44", "#f0a578"]],
-    steel: [["#2c3348", "#ffc27a"], ["#363e58", "#ffd093"], ["#242a3d", "#f2b06a"]],
-    glass: [["#35628a", "#b4eeff"], ["#2c5375", "#a2e4ff"], ["#3f6f97", "#c4f4ff"]],
-    fuel: [["#7d3242", "#ff9b70"], ["#6e2b39", "#ff8f60"], ["#8a3a4a", "#ffa67e"]]
+    concrete: [["#cdb096", "#ffcf9e"], ["#d9bd9c", "#ffd9ae"], ["#c2a184", "#ffc794"]],
+    steel: [["#7d8cab", "#ffc27a"], ["#8798b8", "#ffd093"], ["#72829f", "#f2b06a"]],
+    glass: [["#6fb0dc", "#b4eeff"], ["#5f9fd2", "#a2e4ff"], ["#7fbbe4", "#c4f4ff"]],
+    fuel: [["#c96a68", "#ff9b70"], ["#bd5f5f", "#ff8f60"], ["#d1786d", "#ffa67e"]]
   };
   let c = (P[a.material] || P.concrete)[v];
   cache[k] = Object.assign({}, r, { baseColor: c[0], rimColor: c[1] });
@@ -864,6 +864,375 @@ replaceOnce(
     "try{let _df=window.__DUSKFALL__;_df&&_df.onFrame&&_df.onFrame({cam:ct,zoom:$.camera.zoom,shakeX:$.camera.shakeX,shakeY:$.camera.shakeY,roll:$.camera.roll,viewW:St,viewH:Tt,dock:b||!N?0:(N.dockEl?N.dockEl.offsetHeight:0)+8,destructionPct:$.destructionPct,threatLevel:$.threatLevel,combo:$.combo,paused:y,frozen:s,slowMo:m,hitStop:$.camera.hitStopTimer>0,weapon:c,mode:d,toy:U.activeToy,time:$.time,sky:p,preset:$.preset,screenshot:b,fps:Xt,dollars:$.damageDollars,floods:Q.floodLevels,thermites:Q.thermites})}catch(err){}" +
     "let W=yt[F];"
 );
+
+/* ================================================================== */
+/* 6. STORYBOOK ART DIRECTION (kid-premium look, no Lego slabs)        */
+/* ================================================================== */
+console.log("[6] storybook art direction (palettes, facades, scenery, decor)");
+
+// 6a. Material palettes (Vt) — matte warm plaster / storybook glass & steel
+//     instead of near-black plum slabs. Used by fractured blocks + debris.
+replaceOnce("vt concrete base", 'baseColor:"#2a2439"', 'baseColor:"#d9bc98"');
+replaceOnce("vt concrete trim", 'trimColor:"#443a59"', 'trimColor:"#b08e64"');
+replaceOnce("vt concrete shard", 'shardColor:"#564c69"', 'shardColor:"#a98b6b"');
+replaceOnce("vt glass base", 'baseColor:"#274663"', 'baseColor:"#8cc3e8"');
+replaceOnce("vt glass trim", 'trimColor:"#518ab0"', 'trimColor:"#6fa8cf"');
+replaceOnce("vt glass shard", 'shardColor:"#96eeff"', 'shardColor:"#bee9ff"');
+replaceOnce("vt steel base", 'baseColor:"#1d2130"', 'baseColor:"#8e9bb8"');
+replaceOnce("vt steel trim", 'trimColor:"#525875"', 'trimColor:"#6e7b9e"');
+replaceOnce("vt steel shard", 'shardColor:"#7680a1"', 'shardColor:"#9aa7c4"');
+replaceOnce("vt fuel base", 'baseColor:"#662834"', 'baseColor:"#c85a63"');
+replaceOnce("vt fuel trim", 'trimColor:"#b53f4b"', 'trimColor:"#e0786f"');
+replaceOnce("vt fuel shard", 'shardColor:"#eb5f50"', 'shardColor:"#f0917f"');
+
+// 6b. Sky themes — matte storybook magic-hour instead of purple AI wash.
+replaceOnce("day skyTop", 'skyTop:"#245aa8"', 'skyTop:"#4e9bd8"');
+replaceOnce("day skyUpper", 'skyUpper:"#4a8cd4"', 'skyUpper:"#79b4e6"');
+replaceOnce("day skyMid", 'skyMid:"#8bc3eb"', 'skyMid:"#aedbf5"');
+replaceOnce("day skyLow", 'skyLow:"#cbe5f7"', 'skyLow:"#e3f4fb"');
+replaceOnce("dusk skyTop", 'skyTop:"#140c29"', 'skyTop:"#4a5e8f"');
+replaceOnce("dusk skyUpper", 'skyUpper:"#2d1845"', 'skyUpper:"#97779f"');
+replaceOnce("dusk skyMid", 'skyMid:"#7d2f56"', 'skyMid:"#e08a6d"');
+replaceOnce("dusk skyLow", 'skyLow:"#d96254"', 'skyLow:"#f7af6d"');
+replaceOnce("dusk horizon", 'horizonGlow:"#ffbc6b"', 'horizonGlow:"#ffd98f"');
+replaceOnce("dusk cloudTop", 'cloudTop:"#4f2954"', 'cloudTop:"#a87b9e"');
+replaceOnce("dusk cloudMid", 'cloudMid:"#c95c63"', 'cloudMid:"#eba08f"');
+replaceOnce("night skyTop", 'skyTop:"#050614"', 'skyTop:"#131832"');
+replaceOnce("night skyUpper", 'skyUpper:"#0b0e29"', 'skyUpper:"#1f2547"');
+replaceOnce("night skyMid", 'skyMid:"#15193d"', 'skyMid:"#2b315f"');
+replaceOnce("night skyLow", 'skyLow:"#24224a"', 'skyLow:"#3d3f6e"');
+replaceOnce("night horizon", 'horizonGlow:"#3c2e5e"', 'horizonGlow:"#554b7e"');
+replaceOnce("night cloudTop", 'cloudTop:"#121633"', 'cloudTop:"#2a2f5c"');
+replaceOnce("night cloudMid", 'cloudMid:"#1e2348"', 'cloudMid:"#3a4068"');
+replaceOnce("night cloudRim", 'cloudRim:"#5c669e"', 'cloudRim:"#7c86b8"');
+
+// 6c. Intact-building facades (Xe.get): per-building seeded matte candy
+//     palette (cream/peach/rose/sage/sky/butter) chosen before the gradient,
+//     all six gradient-stop triples now read from DFC[0..2].
+insertBefore(
+  "facade palette pick",
+  "let C=d.createLinearGradient(M,S,M+x,S);",
+  'let DFC=(()=>{let P=[["#f6e7c8","#ecd3a8","#f0dcba"],["#f8d8b4","#efb98c","#f2c69e"],["#f3d2c2","#e9b09e","#eebdac"],["#d8e4c2","#bccfa4","#c9d8b2"],["#d2e2f0","#aecfe8","#bed9ee"],["#faeec2","#f0da9c","#f5e5ae"]],D=[["#f0d3ac","#deb287","#e6bf98"],["#f0c49c","#dd9a72","#e5ad84"],["#eab5a6","#d48f83","#dfa293"],["#b3c2a6","#93a987","#a5b598"],["#a8bfd2","#87a2ba","#99b1c6"],["#eed9a8","#dec084","#e6cc95"]],N=[["#463c52","#382f46","#3f354e"],["#4d3f4a","#3e3242","#463848"],["#3f4658","#333a4c","#394153"]];if(m)return b?["#8fc6e8","#b5ddf5","#dcf2fc"]:k?["#2c4a6e","#3a5f8a","#4d789f"]:["#6d97bb","#8fb4d2","#b8d4e8"];let i=((t.id*2654435761)>>>0)%6;return k?N[((t.id*31)>>>0)%3]:b?P[i]:D[i]})();'
+);
+const FACADE_STOPS = [
+  ['addColorStop(0,"#5a8ab8")', "addColorStop(0,DFC[0])"],
+  ['addColorStop(.55,"#79acd4")', "addColorStop(.55,DFC[1])"],
+  ['addColorStop(1,"#a9d2ed")', "addColorStop(1,DFC[2])"],
+  ['addColorStop(0,"#0f1b2e")', "addColorStop(0,DFC[0])"],
+  ['addColorStop(.55,"#192d4a")', "addColorStop(.55,DFC[1])"],
+  ['addColorStop(1,"#264469")', "addColorStop(1,DFC[2])"],
+  ['addColorStop(0,"#1e3652")', "addColorStop(0,DFC[0])"],
+  ['addColorStop(.55,"#335a7d")', "addColorStop(.55,DFC[1])"],
+  ['addColorStop(1,"#58829e")', "addColorStop(1,DFC[2])"],
+  ['addColorStop(0,"#b8b0a8")', "addColorStop(0,DFC[0])"],
+  ['addColorStop(.6,"#d4cdc4")', "addColorStop(.6,DFC[1])"],
+  ['addColorStop(1,"#eae3d8")', "addColorStop(1,DFC[2])"],
+  ['addColorStop(0,"#141321")', "addColorStop(0,DFC[0])"],
+  ['addColorStop(.6,"#1f1d30")', "addColorStop(.6,DFC[1])"],
+  ['addColorStop(1,"#2e2b45")', "addColorStop(1,DFC[2])"],
+  ['addColorStop(0,"#231e33")', "addColorStop(0,DFC[0])"],
+  ['addColorStop(.62,"#352b44")', "addColorStop(.62,DFC[1])"],
+  ['addColorStop(1,"#4d3a4f")', "addColorStop(1,DFC[2])"]
+];
+for (const [find, repl] of FACADE_STOPS) replaceOnce("facade stop " + find, find, repl);
+
+// Facade windows: bigger, more often lit, rounded corners; arched doors.
+replaceOnce(
+  "facade window size",
+  "let I=Math.max(2,Math.floor((x-16)/11)),z=(x-16)/I,_=S+P*.27,G=Math.max(4,Math.min(10,P*.25))",
+  "let I=Math.max(2,Math.floor((x-16)/13)),z=(x-16)/I,_=S+P*.24,G=Math.max(5,Math.min(13,P*.32))"
+);
+replaceOnce(
+  "facade window lit",
+  'B()<(k?.56:.42)?(d.fillStyle=B()>.24?"#ffd98f":"#a8e4ff"',
+  'B()<(k?.62:.5)?(d.fillStyle=B()>.22?"#ffe6a8":"#aee6ff"'
+);
+replaceOnce(
+  "facade lit window rounded",
+  "d.globalAlpha=k?.88:.68,d.fillRect(F,_,j,G),d.globalAlpha=1",
+  "d.globalAlpha=k?.88:.68,d.beginPath(),d.roundRect?d.roundRect(F,_,j,G,Math.min(3,j*.3)):d.rect(F,_,j,G),d.fill(),d.globalAlpha=1"
+);
+replaceOnce(
+  "facade dark window rounded",
+  'd.fillStyle="rgba(8, 10, 20, 0.45)",d.fillRect(F,_,j,G)',
+  'd.fillStyle="rgba(8, 10, 20, 0.45)",d.beginPath(),d.roundRect?d.roundRect(F,_,j,G,Math.min(3,j*.3)):d.rect(F,_,j,G),d.fill()'
+);
+replaceOnce(
+  "facade day window rounded",
+  'd.fillStyle=m?"rgba(220, 242, 255, 0.35)":"#5f7e9c",d.fillRect(F,_,j,G)',
+  'd.fillStyle=m?"rgba(220, 242, 255, 0.35)":"#5f7e9c",d.beginPath(),d.roundRect?d.roundRect(F,_,j,G,Math.min(3,j*.3)):d.rect(F,_,j,G),d.fill()'
+);
+replaceOnce(
+  "facade arched door",
+  "d.fillRect(M+j*F-6,S+P-21,12,21)",
+  "d.beginPath(),d.moveTo(M+j*F-6,S+P),d.lineTo(M+j*F-6,S+P-13),d.arc(M+j*F,S+P-13,6,Math.PI,0),d.lineTo(M+j*F+6,S+P),d.closePath(),d.fill()"
+);
+
+// 6d. Fractured single blocks: bigger rounded windows to match facades.
+replaceOnce(
+  "block window size",
+  "d=Math.max(4,c*.54),p=Math.max(4,g*.52)",
+  "d=Math.max(5,c*.66),p=Math.max(5,g*.6)"
+);
+replaceOnce(
+  "block window rounded",
+  "t.fillRect(y,b,d,p)}t.globalAlpha=Math.max(0,Math.min(1,a.alpha))}",
+  "t.beginPath(),t.roundRect?t.roundRect(y,b,d,p,Math.min(3,d*.3)):t.rect(y,b,d,p),t.fill()}t.globalAlpha=Math.max(0,Math.min(1,a.alpha))}"
+);
+
+// 6e. Scenery colour lift (sky-aware, preserves per-map hue), flat outlined
+//     clouds, warm pavement/trees, rolling hills, lamps + building decor.
+replaceOnce(
+  "ground fill storybook",
+  '?"#0b1836":b.groundColor,p.fillRect(0,R,r,',
+  '?"#0b1836":this.dfGroundColor(b,k),p.fillRect(0,R,r,'
+);
+replaceOnce(
+  "far skyline lift",
+  'h==="day"?"#95b4d4":b.farCityColor',
+  'h==="day"?"#95b4d4":this.dfLayer(b.farCityColor,k)'
+);
+replaceOnce(
+  "mid skyline lift",
+  'h==="day"?"#7092b8":b.midCityColor',
+  'h==="day"?"#7092b8":this.dfLayer(b.midCityColor,k,.5)'
+);
+replaceOnce(
+  "near skyline lift",
+  'h==="day"?"#4f7096":b.nearCityColor',
+  'h==="day"?"#4f7096":this.dfLayer(b.nearCityColor,k,.42)'
+);
+insertBefore(
+  "hills layer",
+  "this.drawParallaxSkyline(p,this.farSkyline[t.preset],",
+  "this.dfHills(p,t,k,h),"
+);
+replaceOnce(
+  "road colour storybook",
+  "(t.fillStyle=a.roadColor,t.fillRect(l.x,778,l.w+.5,44)",
+  "(t.fillStyle=this.dfLayer(a.roadColor,e,.45),t.fillRect(l.x,778,l.w+.5,44)"
+);
+replaceOnce(
+  "sidewalk warm",
+  't.fillStyle="#473a5a",t.fillRect(-1200,773,r+1200,5)',
+  't.fillStyle=this.dfLayer("#7a5f52",e,.35),t.fillRect(-1200,773,r+1200,5)'
+);
+replaceOnce(
+  "tree trunk warm",
+  't.fillStyle="#2d1e2b",t.fillRect(l.x-2.5,776-l.h*.65,5,l.h*.65)',
+  't.fillStyle="#7a5240",t.fillRect(l.x-2.5,776-l.h*.65,5,l.h*.65)'
+);
+replaceOnce(
+  "tree tints storybook",
+  't.fillStyle=e.isNight?"#1b3538":l.tint===0?"#2b4739":l.tint===1?"#3b4e38":"#4a4732"',
+  't.fillStyle=e.isNight?"#26484a":l.tint===0?"#4e7a4e":l.tint===1?"#6b9a5e":"#8aa653"'
+);
+replaceOnce(
+  "clouds flat fill",
+  "let r=o.y+o.h*.3,u=t.createLinearGradient(o.x,o.y-o.h*1.1,o.x,r);u.addColorStop(0,e.cloudTop),u.addColorStop(.65,e.cloudMid),u.addColorStop(1,e.cloudRim),t.fillStyle=u,",
+  "let r=o.y+o.h*.3;t.fillStyle=e.cloudMid,"
+);
+replaceOnce(
+  "cloud rim outline",
+  "t.lineTo(o.x-o.w*.48,r),t.closePath(),t.fill(),t.restore()}}drawBirds",
+  "t.lineTo(o.x-o.w*.48,r),t.closePath(),t.fill(),t.globalAlpha*=.55,t.strokeStyle=e.cloudRim,t.lineWidth=2.5,t.stroke(),t.restore()}}drawBirds"
+);
+replaceOnce(
+  "post-block decor calls",
+  "this.drawBlocks(p,t,k);for(let w of t.blocks)",
+  "this.drawBlocks(p,t,k),this.dfBuildingDecor(p,t,k),this.dfStreetLamps(p,t,k);for(let w of t.blocks)"
+);
+replaceOnce(
+  "vehicle body rounder",
+  "t.roundRect(-o.w*.5,-o.h*.5,o.w,o.h,3.5)",
+  "t.roundRect(-o.w*.5,-o.h*.5,o.w,o.h,7)"
+);
+replaceOnce(
+  "vehicle wheels bigger",
+  "t.arc(-o.w*.3,o.h*.48,3.2,0,Math.PI*2),t.arc(o.w*.3,o.h*.48,3.2,0,Math.PI*2)",
+  "t.arc(-o.w*.3,o.h*.48,4.4,0,Math.PI*2),t.arc(o.w*.3,o.h*.48,4.4,0,Math.PI*2)"
+);
+
+const STORY_METHODS = `
+dfMix(hex, target, amt) {
+  let parse = function (h) { h = h.replace("#", ""); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; };
+  let a = parse(hex), b = parse(target);
+  return "rgb(" + a.map(function (v, i) { return Math.round(v + (b[i] - v) * amt); }).join(",") + ")";
+}
+dfLayer(hex, theme, amt) {
+  if (amt === undefined) amt = 0.55;
+  if (!hex || hex[0] !== "#") return hex;
+  return theme && theme.isNight ? this.dfMix(hex, "#252b4a", 0.4) : this.dfMix(hex, "#f6c294", amt);
+}
+dfGroundColor(b, theme) {
+  if (!b || !b.groundColor) return "#6b4c3e";
+  return theme && theme.isNight ? this.dfMix(b.groundColor, "#1e2038", 0.45) : this.dfMix(b.groundColor, "#9c7460", 0.55);
+}
+dfHills(t, a, e, o) {
+  let night = e && e.isNight, day = o === "day";
+  let h1 = night ? "#232850" : day ? "#a9c8a4" : "#a7b39b";
+  let h2 = night ? "#1b1f3e" : day ? "#8fb573" : "#87987b";
+  let seed = 7, s = "" + a.preset;
+  for (let i = 0; i < s.length; i++) seed += s.charCodeAt(i) * 31;
+  let rnd = function () { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  let band = function (base, amp, color) {
+    let pts = [], hs = [];
+    for (let x = -160; x <= 1760; x += 160) { pts.push(x); hs.push(base + rnd() * amp); }
+    t.save();
+    t.fillStyle = color;
+    t.beginPath();
+    t.moveTo(-160, 782);
+    t.lineTo(pts[0], hs[0]);
+    for (let i = 1; i < pts.length - 1; i++) {
+      let mx = (pts[i] + pts[i + 1]) / 2, my = (hs[i] + hs[i + 1]) / 2;
+      t.quadraticCurveTo(pts[i], hs[i], mx, my);
+    }
+    t.lineTo(pts[pts.length - 1], hs[hs.length - 1]);
+    t.lineTo(1760, 782);
+    t.closePath();
+    t.fill();
+    t.restore();
+  };
+  band(596, 112, h1);
+  band(664, 84, h2);
+}
+dfBuildingDecor(t, a, e) {
+  let byId = new Map();
+  for (let b of a.blocks) {
+    if (b.buildingId > 0 && !b.isDebris) {
+      let l = byId.get(b.buildingId);
+      if (l) l.push(b); else byId.set(b.buildingId, [b]);
+    }
+  }
+  t.save();
+  for (let bld of a.buildings) {
+    if (bld.fractured) continue;
+    let st = bld.style;
+    if (st === "bridge" || st === "silo" || st === "cooling" || st === "dam" || st === "canyon") continue;
+    let bs = byId.get(bld.id);
+    if (!bs || !bs.length) continue;
+    let top = 1e9, left = 1e9, right = -1e9;
+    for (let b of bs) {
+      top = Math.min(top, b.initY - b.height * 0.5);
+      left = Math.min(left, b.initX - b.width * 0.5);
+      right = Math.max(right, b.initX + b.width * 0.5);
+    }
+    let w = right - left, cx = (left + right) / 2;
+    if (bld.id % 4 === 1 && bld.id % 3 !== 0 && top < 728) {
+      let cols = ["#6fa85e", "#87bd6b", "#5e9a52"], fl = ["#f28bb4", "#ffcf5c", "#fff3dc"];
+      let n = Math.max(2, Math.floor(w / 46));
+      for (let i = 0; i < n; i++) {
+        let x = n === 1 ? cx : left + 18 + i * ((w - 36) / (n - 1));
+        let r = 10 + ((bld.id * 7 + i * 13) % 6);
+        t.fillStyle = cols[(bld.id + i) % 3];
+        t.beginPath();
+        t.arc(x, top - 5, r, 0, Math.PI * 2);
+        t.arc(x + r * 0.7, top - 3, r * 0.66, 0, Math.PI * 2);
+        t.arc(x - r * 0.7, top - 3, r * 0.6, 0, Math.PI * 2);
+        t.fill();
+        t.fillStyle = fl[(bld.id + i * 2) % 3];
+        t.beginPath();
+        t.arc(x - 4, top - 12, 2.4, 0, Math.PI * 2);
+        t.arc(x + 5, top - 9, 2.4, 0, Math.PI * 2);
+        t.arc(x, top - 15, 2.4, 0, Math.PI * 2);
+        t.fill();
+      }
+    }
+    if (bld.id % 3 === 0 && top < 728 && w > 60) {
+      let y0 = top - 13, sag = 16, cols = ["#ff7a59", "#ffc94d", "#4fb3a9", "#f28bb4", "#7fb2e5"];
+      t.strokeStyle = "rgba(90,58,44,0.75)";
+      t.lineWidth = 2;
+      t.beginPath();
+      t.moveTo(left + 2, y0);
+      t.quadraticCurveTo(cx, y0 + sag * 2, right - 2, y0);
+      t.stroke();
+      let n = Math.max(4, Math.floor(w / 22));
+      for (let i = 0; i < n; i++) {
+        let f = (i + 0.5) / n;
+        let x = (1 - f) * (1 - f) * (left + 2) + 2 * (1 - f) * f * cx + f * f * (right - 2);
+        let y = (1 - f) * (1 - f) * y0 + 2 * (1 - f) * f * (y0 + sag * 2) + f * f * y0;
+        t.fillStyle = cols[(bld.id + i) % 5];
+        t.beginPath();
+        t.moveTo(x - 7, y);
+        t.lineTo(x + 7, y);
+        t.lineTo(x, y + 13);
+        t.closePath();
+        t.fill();
+      }
+    }
+    if (bld.id % 3 === 1) {
+      let aw = Math.min(72, w * 0.5), x0 = cx - aw / 2, y0 = 736, y1 = 750;
+      let seg = 6, sw = aw / seg;
+      for (let i = 0; i < seg; i++) {
+        t.fillStyle = i % 2 ? "#fff3dc" : "#f2785c";
+        t.beginPath();
+        t.moveTo(x0 + i * sw, y0);
+        t.lineTo(x0 + (i + 1) * sw, y0);
+        t.lineTo(x0 + (i + 1) * sw + 3, y1);
+        t.lineTo(x0 + i * sw + 3, y1);
+        t.closePath();
+        t.fill();
+        t.beginPath();
+        t.arc(x0 + i * sw + sw / 2 + 3, y1, sw / 2, 0, Math.PI * 2);
+        t.fill();
+      }
+    }
+  }
+  t.restore();
+}
+dfStreetLamps(t, a, e) {
+  let night = e && e.isNight, lit = night || (e && e.ambientLight <= 0.85);
+  let seed = 7, s = "" + a.preset;
+  for (let i = 0; i < s.length; i++) seed += s.charCodeAt(i) * 17;
+  let rnd = function () { seed = (seed * 1664525 + 1013904223) >>> 0; return seed; };
+  t.save();
+  for (let x = 64; x < 1580; x += 196) {
+    let lx = x + (rnd() % 48) - 24;
+    t.strokeStyle = night ? "#2e2a44" : "#7a5240";
+    t.lineWidth = 4;
+    t.beginPath();
+    t.moveTo(lx, 778);
+    t.lineTo(lx, 714);
+    t.quadraticCurveTo(lx, 700, lx + 16, 700);
+    t.stroke();
+    if (lit) {
+      let g = t.createRadialGradient(lx + 19, 702, 2, lx + 19, 702, 30);
+      g.addColorStop(0, "rgba(255,214,140,0.55)");
+      g.addColorStop(1, "rgba(255,214,140,0)");
+      t.fillStyle = g;
+      t.beginPath();
+      t.arc(lx + 19, 702, 30, 0, Math.PI * 2);
+      t.fill();
+    }
+    t.fillStyle = "#ffe9b0";
+    t.beginPath();
+    t.arc(lx + 19, 702, 5, 0, Math.PI * 2);
+    t.fill();
+    t.fillStyle = night ? "#241f3a" : "#6b4a3a";
+    t.fillRect(lx - 7, 772, 14, 6);
+  }
+  let cols = ["#f28bb4", "#ffcf5c", "#ffffff", "#ff8a70"];
+  for (let x = 40; x < 1600; x += 54) {
+    let fx = x + (rnd() % 30) - 15;
+    t.strokeStyle = night ? "#2c4a3e" : "#5e8a52";
+    t.lineWidth = 2;
+    t.beginPath();
+    t.moveTo(fx, 776);
+    t.lineTo(fx - 3, 768);
+    t.moveTo(fx + 3, 776);
+    t.lineTo(fx + 5, 769);
+    t.stroke();
+    if (rnd() % 3 === 0) {
+      t.fillStyle = cols[seed % 4];
+      t.beginPath();
+      t.arc(fx, 765, 2.4, 0, Math.PI * 2);
+      t.fill();
+    }
+  }
+  t.restore();
+}
+`;
+insertBefore("storybook draw methods", "drawLavaPools(t,a){for(let e of a.lavaPools)", STORY_METHODS);
 
 /* ================================================================== */
 /* WRITE + VERIFY                                                      */

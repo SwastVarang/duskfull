@@ -23,10 +23,10 @@ with a **patch-based build** rather than a normal source tree:
 | Piece | Role |
 | --- | --- |
 | `assets/index-4934a88.js.original` | Pristine upstream bundle. **Never edit.** Build input. |
-| `tools/build-bundle.js` | The only supported way to change game code. Applies 38 asserted patches to the original, syntax-checks the result as an ES module, and only then writes `assets/index-4934a88.js`. If any anchor is missing/duplicated the build aborts and leaves the shipped bundle untouched. |
+| `tools/build-bundle.js` | The only supported way to change game code. Applies 111 asserted patches to the original, syntax-checks the result as an ES module, and only then writes `assets/index-4934a88.js`. If any anchor is missing/duplicated the build aborts and leaves the shipped bundle untouched. |
 | `assets/index-4934a88.js` | Built output — what `index.html` loads. Never hand-edit; rebuild instead. |
-| `enhance.js` | Runtime layer (pedestrians, alarm FX, vignette/grain, embers, hints) drawn on an overlay canvas via the `window.__DUSKFALL__` hooks (`onFrame(payload)`, `onBlast(x, y, r, info)`) that `build-bundle.js` injects into the bundle. |
-| `enhance.css` | HUD polish overrides, loaded after the bundle CSS. |
+| `enhance.js` | Runtime layer (pedestrians, alarm FX, vignette/grain, embers) drawn on an overlay canvas via the `window.__DUSKFALL__` hooks (`onFrame(payload)`, `onBlast(x, y, r, info)`) that `build-bundle.js` injects into the bundle. Plus the kid layer (below). |
+| `enhance.css` | Storybook toy UI overrides (matte plum panels, chunky cream buttons, Baloo 2 type), loaded after the bundle CSS. |
 | `index.html` | Shell: loads the CrazyGames SDK, the bundle, and the enhancement layer. |
 
 > The old root-level patch scripts (`apply-patches.js`, `apply-bundle-patches.js`,
@@ -49,6 +49,22 @@ hand or changed a patch without rebuilding.
 To change game behaviour: add/edit a patch section in `tools/build-bundle.js`
 (every patch must anchor on a unique string), run `npm run build`, then commit
 **both** the builder change and the rebuilt bundle.
+
+### Storybook art direction + kid layer
+
+Built for very young players (three seconds to understand, no reading needed):
+
+- **Matte storybook city** (builder section 6): per-building seeded facades in
+  cream/peach/rose/sage/sky/butter (no more dark plum slabs), warm plaster
+  fractured blocks, rounded windows, arched doors, a peachy magic-hour sky,
+  flat outlined clouds, rolling hills, lifted per-map skyline/ground colours,
+  glowing street lamps, and rooftop gardens / bunting / shop awnings.
+- **Chunky toy UI**: Baloo 2 type, solid matte panels, big cream weapon
+  buttons with thick brown edges, one big coral DETONATE button.
+- **30-second onboarding** (`enhance.js`): a pulsing **TAP!** pad cue over the
+  skyline until the first tap, confetti on every big blast, a weapon-dock
+  bounce after the first shot, and **WOW! / AMAZING! / SUPER!** badges with
+  confetti rain at destruction milestones.
 
 ## Suggested next steps
 
