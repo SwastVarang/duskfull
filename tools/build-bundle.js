@@ -1626,6 +1626,440 @@ dfFacadeDamage(t, bld, blocks, cache) {
 `;
 insertBefore("facade damage method", "drawLavaPools(t,a){for(let e of a.lavaPools)", FACADE_DAMAGE_METHOD);
 
+
+/* ================================================================== */
+/* 10. ELEMENTAL REACTIONS + PERFORMANCE GOVERNOR                      */
+/*                                                                     */
+/* The toys used to ignore each other except for a few hand-written    */
+/* exceptions (flood x lava steam, EMP x freeze). This section adds    */
+/* one throttled reaction pass: ~11 Hz, a 96 px spatial grid, a       */
+/* self-capped particle budget, and state flags on blocks            */
+/* (heat / burning / frozen / wet / acid / basalt).                  */
+/* ================================================================== */
+console.log("[10] elemental reactions + performance governor");
+
+// 10a. Bug fix: section 7's anchor consumed the flood case break,
+//      so selecting Flood also launched Party Rockets.
+replaceOnce("flood trigger break", "this.paintFlood(o,r);case\"fireworks\"", "this.paintFlood(o,r);break;case\"fireworks\"");
+replaceOnce("damageBlock O(1) membership", "if(this.blocks.indexOf(t)===-1)return;", "if(this.bodyToBlock.get(t.body.id)!==t)return;");
+replaceOnce("basalt damage shed", "i=a*u.damageScale*l*.62;", "i=a*u.damageScale*l*.62*(1-.3*Math.min(1,t.basalt||0));");
+replaceOnce("acid residue", "(o.scorch=Math.min(1,o.scorch+.08),this.world.damageBlock(o,5*this.blastMultiplier", "(o.scorch=Math.min(1,o.scorch+.08),o._dfAcid=Math.min(1,(o._dfAcid||0)+.4),this.world.damageBlock(o,5*this.blastMultiplier");
+replaceOnce("freezer thermal shock", "l.burning=0,l.heat=0,l.hp=Math.min(l.hp,Math.max(12,l.maxHp*.35))", "l._dfWasHot=l._dfWasHot||l.burning>0||l.heat>.3,l.burning=0,l.heat=0,l.hp=Math.min(l.hp,Math.max(12,l.maxHp*.35)),l._dfWasHot&&(this.world.damageBlock(l,l.maxHp*.06,e,l.body.position.y,!1),this.particles.spawn({kind:\"smoke\",x:l.body.position.x,y:l.body.position.y-l.height*.3,vx:(Math.random()-.5)*44,vy:-70-Math.random()*70,size:13,endSize:42,life:.7,color:\"#e8f3ff\",alpha:.55,gravity:-50,drag:.96}),l._dfWasHot=!1)");
+replaceOnce("wet fire-spread guard", "c.material===\"glass\")&&Math.hypot(c.body.position.x-n.body.position.x", "c.material===\"glass\"||c._dfWet>0)&&Math.hypot(c.body.position.x-n.body.position.x");
+replaceOnce("repair hot flag", "    let wasBurning = b.burning > 0;", "    let wasBurning = b.burning > 0;\n    let wasHot = b.heat > 0.3 || b.burning > 0;");
+replaceOnce("repair residue clear", "    b.burning = 0;\n    b.scorch = Math.max(0, b.scorch - 0.7);\n    b.heat = 0;", "    b.burning = 0;\n    b.scorch = Math.max(0, b.scorch - 0.7);\n    b.heat = 0;\n    b._dfAcid = 0;\n    b._dfWet = Math.max(b._dfWet || 0, wasHot ? 2.2 : 1.6);\n    b.frozen = Math.max(0, (b.frozen || 0) - 0.5);");
+replaceOnce("flood O(1) liveness", "      if (world.blocks.indexOf(b) === -1) continue;", "      if (world.bodyToBlock.get(b.body.id) !== b) continue;");
+replaceOnce("flood wet mark", "      let depth = Math.min(1, (pos.y - surface) / (pool.level + 20));\n      if (depth <= 0.01) continue;", "      let depth = Math.min(1, (pos.y - surface) / (pool.level + 20));\n      if (depth <= 0.01) continue;\n      b._dfWet = Math.min(2.5, (b._dfWet || 0) + t * 2.2);");
+replaceOnce("basalt wet acid draw", "this.dfBlockDamage(t,a,l,i,e),t.restore()}", "a.basalt>.05&&(t.fillStyle=\"rgba(22,18,26,\"+(a.basalt*.44).toFixed(3)+\")\",t.fillRect(-l,-i,a.width,a.height),t.fillStyle=\"rgba(255,214,170,\"+(a.basalt*.14).toFixed(3)+\")\",t.fillRect(-l,-i,a.width,3)),a._dfWet>0&&(t.fillStyle=\"rgba(110,190,255,\"+Math.min(.34,a._dfWet*.16).toFixed(3)+\")\",t.fillRect(-l,i-6,a.width,6)),a._dfAcid>0&&(t.fillStyle=\"rgba(96,255,84,\"+Math.min(.3,a._dfAcid*.3).toFixed(3)+\")\",t.fillRect(-l,-i,a.width,5)),this.dfBlockDamage(t,a,l,i,e),t.restore()}");
+replaceOnce("fps governor deepen", "e<48&&this.particleScale>.45?(this.particleScale=Math.max(.45,this.particleScale-.12),this.cooldown=.6):e>56&&this.particleScale<1&&(this.particleScale=Math.min(1,this.particleScale+.06),this.cooldown=.8)", "e<48&&this.particleScale>.3?(this.particleScale=Math.max(.3,this.particleScale-.16),this.cooldown=.35):e>57&&this.particleScale<1&&(this.particleScale=Math.min(1,this.particleScale+.05),this.cooldown=.9)");
+replaceOnce("reaction tick hook", "this.updateThermites(t);let a=this.tornadoes.length>0", "this.updateThermites(t),this.updateReactions(t);let a=this.tornadoes.length>0");
+replaceOnce("frame hazard fields", "floods:Q.floodLevels,thermites:Q.thermites", "floods:Q.floodLevels,thermites:Q.thermites,lavaPools:Q.lavaPools,tsunamis:Q.tsunamis,tornadoes:Q.tornadoes,blackHoles:Q.blackHoles,repulsors:Q.repulsors,implosions:Q.implosions");
+
+const REACTION_METHOD = `
+updateReactions(t) {
+  this._rxClock = (this._rxClock || 0) + t;
+  if (this._rxClock < 0.09) return;
+  let dt = Math.min(0.22, this._rxClock);
+  this._rxClock = 0;
+  let world = this.world;
+  let blocks = world && world.blocks;
+  if (!blocks) return;
+  let floods = this.floodLevels || [];
+  let lavas = this.lavaPools || [];
+  let thermites = this.thermites || [];
+  let bolts = (this.bolts || []).slice();
+  let tornadoes = this.tornadoes || [];
+  let blackHoles = this.blackHoles || [];
+  let implosions = this.implosions || [];
+  let repulsors = this.repulsors || [];
+  let waves = this.tsunamis || [];
+  let laser = this.laser || {};
+  let snapshot = blocks.slice();
+  let hasHotLava = false;
+  for (let l of lavas) if (l.temp > 0.03) { hasHotLava = true; break; }
+  let hasSource = hasHotLava || floods.length || thermites.length || bolts.length || tornadoes.length || blackHoles.length || implosions.length || repulsors.length || laser.active;
+  let grid = new Map();
+  let hasReactiveBlock = false;
+  for (let b of snapshot) {
+    let p = b.body && b.body.position;
+    if (!p) continue;
+    let ix = Math.max(0, Math.min(16, Math.floor(p.x / 96)));
+    let iy = Math.max(0, Math.min(9, Math.floor(p.y / 96)));
+    let key = iy * 17 + ix;
+    let arr = grid.get(key);
+    if (arr) arr.push(b); else grid.set(key, [b]);
+    if (!hasReactiveBlock && (b.burning > 0 || b.frozen > 0.06 || b.heat > 0.18 || b._dfAcid > 0 || b._dfWet > 0 || b._dfLeak)) hasReactiveBlock = true;
+  }
+  if (!hasSource && !hasReactiveBlock) return;
+  let alive = function (b) { return b && b.body && (!world.bodyToBlock || world.bodyToBlock.get(b.body.id) === b); };
+  let damage = function (b, amount, x, y) { if (alive(b) && amount > 0) world.damageBlock(b, amount, x, y, false); };
+  let fxBudget = Math.round(26 * Math.max(0.35, Math.min(1, this.particles.qualityScale || 1)));
+  let fxUsed = 0;
+  let canFx = function (n) { n = n || 1; if (fxUsed >= fxBudget) return false; fxUsed += n; return true; };
+  let steamAt = (x, y, n, power) => {
+    let count = n || 1, pw = power || 1;
+    if (!canFx(count)) return;
+    for (let i = 0; i < count; i++) {
+      this.particles.spawn({
+        kind: "smoke", x: x + (Math.random() - 0.5) * 36 * pw, y: y + (Math.random() - 0.5) * 12,
+        vx: (Math.random() - 0.5) * 56, vy: -75 - Math.random() * 135 * pw,
+        size: 14 + Math.random() * 15, endSize: 50 + Math.random() * 42,
+        life: 0.75 + Math.random() * 0.55, color: Math.random() < 0.72 ? "#eaf5ff" : "#cfdcea",
+        alpha: 0.5, gravity: -55, drag: 0.96
+      });
+    }
+  };
+  let sparkAt = (x, y, color, n, up) => {
+    let count = n || 1;
+    if (!canFx(count)) return;
+    for (let i = 0; i < count; i++) {
+      this.particles.spawn({
+        kind: "spark", x: x + (Math.random() - 0.5) * 18, y: y + (Math.random() - 0.5) * 14,
+        vx: (Math.random() - 0.5) * 280, vy: -(up || 110) - Math.random() * 160,
+        size: 2.4 + Math.random() * 1.8, endSize: 0.5, life: 0.28 + Math.random() * 0.3,
+        color: color, alpha: 0.95, gravity: 300, drag: 0.97
+      });
+    }
+  };
+  let bubbleAt = (x, y, color, n) => {
+    let count = n || 1;
+    if (!canFx(count)) return;
+    for (let i = 0; i < count; i++) {
+      this.particles.spawn({
+        kind: "smoke", x: x + (Math.random() - 0.5) * 22, y: y,
+        vx: (Math.random() - 0.5) * 24, vy: -26 - Math.random() * 46,
+        size: 7 + Math.random() * 7, endSize: 20 + Math.random() * 14,
+        life: 0.4 + Math.random() * 0.3, color: color, alpha: 0.62, gravity: -20, drag: 0.97
+      });
+    }
+  };
+  this._rxPopupCd = Math.max(0, (this._rxPopupCd || 0) - dt);
+  let popup = (text, x, y, color, scale) => {
+    if (this._rxPopupCd > 0) return;
+    this._rxPopupCd = 0.8;
+    this.particles.addPopup(Math.max(90, Math.min(1510, x)), Math.max(105, Math.min(725, y)), text, color, scale || 1);
+  };
+  let nearBlocks = (x, y, r, cb) => {
+    let x0 = Math.max(0, Math.floor((x - r) / 96)), x1 = Math.min(16, Math.floor((x + r) / 96));
+    let y0 = Math.max(0, Math.floor((y - r) / 96)), y1 = Math.min(9, Math.floor((y + r) / 96));
+    let rr = r * r;
+    for (let iy = y0; iy <= y1; iy++) {
+      for (let ix = x0; ix <= x1; ix++) {
+        let arr = grid.get(iy * 17 + ix);
+        if (!arr) continue;
+        for (let b of arr) {
+          if (!alive(b)) continue;
+          let p = b.body.position;
+          let dx = p.x - x, dy = p.y - y;
+          let d2 = dx * dx + dy * dy;
+          if (d2 <= rr) cb(b, Math.sqrt(d2));
+        }
+      }
+    }
+  };
+  for (let b of snapshot) {
+    if (!alive(b)) continue;
+    let p = b.body.position;
+    if (b._dfWet > 0) b._dfWet = Math.max(0, b._dfWet - dt * 0.45);
+    if (b._dfZapCd > 0) b._dfZapCd -= dt;
+    if (b._dfShockCd > 0) b._dfShockCd -= dt;
+    if (b._dfAcid > 0) {
+      b._dfAcid = Math.max(0, b._dfAcid - dt * 0.075);
+      let rate = b.material === "steel" ? 13 : b.material === "fuel" ? 18 : b.material === "concrete" ? 8 : 3;
+      damage(b, rate * b._dfAcid * dt, p.x, p.y);
+      b.scorch = Math.min(1, (b.scorch || 0) + dt * 0.22);
+      if (alive(b) && Math.random() < dt * 1.6) bubbleAt(p.x, p.y - b.height * 0.35, "#7dff54", 1);
+    }
+    if (b._dfLeak && b.heat > 0.68 && Math.random() < dt * 2) sparkAt(p.x, p.y, "#ffd27a", 1, 70);
+  }
+  for (let b of snapshot) {
+    if (!alive(b)) continue;
+    let p = b.body.position;
+    if (b.frozen > 0.12 && b.heat > 0.28 && (b._dfShockCd || 0) <= 0) {
+      b._dfShockCd = 0.55;
+      b.frozen = Math.max(0, b.frozen - 0.38);
+      b.heat = Math.max(0, b.heat - 0.38);
+      damage(b, b.maxHp * 0.045 + 9, p.x, p.y);
+      steamAt(p.x, p.y - b.height * 0.2, 2, 1);
+      if (alive(b) && b.hp > 0 && b.material !== "glass") b.basalt = Math.min(1, (b.basalt || 0) + 0.28);
+    }
+  }
+  for (let src of snapshot) {
+    if (!alive(src)) continue;
+    let sp = src.body.position;
+    let power = src.burning > 0 ? 1 : src.heat;
+    if (power < 0.42) continue;
+    nearBlocks(sp.x, sp.y, 118, (n, d) => {
+      if (n === src || !alive(n)) return;
+      let fall = Math.max(0, 1 - d / 118);
+      let np = n.body.position;
+      if (n.frozen > 0.08) {
+        n.frozen = Math.max(0, n.frozen - dt * 2.1 * power * fall);
+        if ((n._dfShockCd || 0) <= 0 && Math.random() < dt * 4.5 * fall) {
+          n._dfShockCd = 0.5;
+          damage(n, 10 + 18 * fall, np.x, np.y);
+          steamAt(np.x, np.y - n.height * 0.22, 2, 1);
+        }
+      }
+      if ((n._dfWet || 0) > 0 && n.burning > 0) {
+        n.burning = 0;
+        n.heat = Math.max(0, n.heat - dt * 3.2);
+        steamAt(np.x, np.y, 1, 0.8);
+      }
+      if (n._dfAcid > 0) {
+        n._dfAcid = Math.max(0, n._dfAcid - dt * 2.2 * fall);
+        if (Math.random() < dt * 3 * fall) bubbleAt(np.x, np.y - n.height * 0.3, "#8dff57", 1);
+      }
+      if ((n.material === "fuel" || n.isFuel) && !(n._dfWet > 1.35)) {
+        n.heat = Math.min(1, n.heat + dt * 1.5 * power * fall);
+        if (n.heat > 0.58) n.burning = Math.max(n.burning, 2.6);
+      }
+    });
+  }
+  for (let pool of floods) {
+    if (pool.level < 2) continue;
+    pool._dfShockCd = Math.max(0, (pool._dfShockCd || 0) - dt);
+    pool._dfAcidCd = Math.max(0, (pool._dfAcidCd || 0) - dt);
+    let surface = 776 - pool.level;
+    let half = 120 + pool.level;
+    let left = pool.x - half, right = pool.x + half;
+    for (let lava of lavas) {
+      if (lava.temp <= 0.03) continue;
+      let dx = Math.abs(lava.x - pool.x);
+      let span = half + lava.w * 0.65;
+      if (dx > span || lava.y < surface - 18) continue;
+      let overlap = Math.max(0, 1 - dx / span);
+      if (Math.random() < dt * 9 * overlap) steamAt(lava.x, Math.min(lava.y, surface + 10), 1, 1);
+      if (lava.temp < 0.55 && overlap > 0.25 && (lava._dfSteamBurstCd || 0) <= 0 && Math.random() < dt * 0.5) {
+        lava._dfSteamBurstCd = 2.8;
+        steamAt(lava.x, Math.min(lava.y, surface + 8), 5, 1.25);
+        popup("STEAM BURST!", lava.x, surface - 48, "#dff3ff", 1.02);
+        world.applyBlast({ x: lava.x, y: Math.min(766, surface + 30), radius: 86 + lava.w * 0.35, force: 24, damage: 9, shake: 2.5, hitStop: 0, color: "#dff3ff" });
+      }
+    }
+    nearBlocks(pool.x, surface + pool.level * 0.5, half + 48, (b) => {
+      let p = b.body.position;
+      if (p.x < left || p.x > right || p.y < surface - 4 || p.y > 782) return;
+      let depth = Math.min(1, Math.max(0, (p.y - surface) / (pool.level + 18)));
+      if (depth <= 0) return;
+      b._dfWet = Math.min(2.5, (b._dfWet || 0) + dt * 2.4);
+      if (b._dfAcid > 0) {
+        b._dfAcid = Math.max(0, b._dfAcid - dt * 2.5);
+        if (Math.random() < dt * 2.2) bubbleAt(p.x, surface + 4, "#8dff57", 1);
+        if (b._dfAcid <= 0 && (pool._dfAcidCd || 0) <= 0) {
+          pool._dfAcidCd = 2.6;
+          popup("ACID DILUTED!", p.x, surface - 42, "#8dff57", 0.98);
+        }
+      }
+      if ((b.burning > 0 || b.heat > 0.35) && Math.random() < dt * 8) steamAt(p.x, p.y - b.height * 0.18, 1, 0.85);
+      if (b.material !== "glass" && b.heat > 0.28) b.basalt = Math.min(1, (b.basalt || 0) + dt * 0.18);
+      if (b.material === "fuel" || b.isFuel) {
+        b._dfLeak = 1;
+        if (Math.random() < dt * 1.4) bubbleAt(p.x, surface + 3, Math.random() < 0.5 ? "#7be495" : "#5ee7ff", 1);
+      }
+      if (laser.active && laser.kind === "freezeray" && Math.abs((laser.targetX || 0) - p.x) < 190) {
+        b.frozen = Math.min(1, (b.frozen || 0) + dt * 1.05);
+        if (Math.random() < dt * 2) sparkAt(p.x, p.y, "#a8f6ff", 1, 55);
+      }
+    });
+    for (let wave of waves) {
+      if (Math.abs(wave.x - pool.x) < wave.width * 0.55 + half && pool.level > 10) {
+        pool.level = Math.min(pool.maxLevel || 360, pool.level + dt * 24);
+        pool.hold = Math.max(pool.hold || 0, 0.22);
+        if (Math.random() < dt * 7) steamAt(pool.x + (Math.random() - 0.5) * half, surface + 5, 1, 0.8);
+      }
+    }
+  }
+  for (let lava of lavas) {
+    lava._dfSteamBurstCd = Math.max(0, (lava._dfSteamBurstCd || 0) - dt);
+    if (lava.temp <= 0.04) {
+      let inWater = floods.some((pool) => Math.abs(pool.x - lava.x) < 120 + pool.level + lava.w * 0.65 && pool.level > 4)
+        || waves.some((wave) => Math.abs(wave.x - lava.x) < wave.width * 0.55);
+      if (inWater) {
+        nearBlocks(lava.x, lava.y, lava.w + 95, (b) => {
+          let p = b.body.position;
+          if (b.material === "concrete" && Math.abs(p.x - lava.x) < lava.w * 0.75 + 45 && p.y > 640) {
+            b.basalt = Math.min(1, (b.basalt || 0) + dt * 0.25);
+          }
+        });
+      }
+      continue;
+    }
+    nearBlocks(lava.x, lava.y, lava.w + 125, (b) => {
+      let p = b.body.position;
+      if (Math.abs(p.x - lava.x) > lava.w * 0.72 + 48 || p.y < 640) return;
+      if (b.frozen > 0.06) {
+        b.frozen = Math.max(0, b.frozen - dt * 2.1);
+        if (Math.random() < dt * 6) steamAt(p.x, p.y - b.height * 0.2, 1, 0.9);
+      }
+      if (b._dfAcid > 0) {
+        b._dfAcid = Math.max(0, b._dfAcid - dt * 2.8);
+        if (Math.random() < dt * 3) bubbleAt(p.x, p.y - b.height * 0.3, "#8dff57", 1);
+      }
+      if ((b._dfWet || 0) > 1.1 && Math.random() < dt * 5) steamAt(p.x, p.y - b.height * 0.1, 1, 1.05);
+      if (b.material === "fuel" || b.isFuel) {
+        b.heat = Math.min(1, b.heat + dt * 1.35);
+        if (b.heat > 0.62) b.burning = Math.max(b.burning, 2.6);
+      }
+    });
+  }
+  for (let e of thermites) {
+    let flooded = false;
+    for (let pool of floods) {
+      let surface = 776 - pool.level;
+      if (pool.level > 3 && Math.abs(e.x - pool.x) < 120 + pool.level && e.y > surface - 24) { flooded = true; break; }
+    }
+    let touchedLava = lavas.some((l) => l.temp > 0.05 && Math.abs(l.x - e.x) < l.w * 0.7 + 70 && Math.abs(l.y - e.y) < 95);
+    if (flooded) {
+      e.age = Math.max(0, e.age - dt * 0.45);
+      if (Math.random() < dt * 9) steamAt(e.x, e.y, 1, 0.9);
+    } else if (touchedLava) {
+      e.age += dt * 0.35;
+      if (Math.random() < dt * 7) sparkAt(e.x, e.y, "#ffb347", 1, 130);
+    }
+  }
+  for (let bolt of bolts) {
+    let pts = bolt.points || [];
+    let step = pts.length > 7 ? 2 : 1;
+    for (let i = 0; i < pts.length; i += step) {
+      let pt = pts[i];
+      if (!pt || !isFinite(pt.x) || !isFinite(pt.y)) continue;
+      for (let pool of floods) {
+        if (pool.level < 4 || (pool._dfShockCd || 0) > 0) continue;
+        let surface = 776 - pool.level, half = 120 + pool.level;
+        if (pt.x < pool.x - half || pt.x > pool.x + half || pt.y < surface - 16 || pt.y > 784) continue;
+        pool._dfShockCd = 1.15;
+        popup("ELECTRIC WATER!", pt.x, surface - 48, "#9beaff", 1.05);
+        sparkAt(pt.x, surface + 8, "#8fefff", 5, 95);
+        steamAt(pt.x, surface + 16, 2, 0.75);
+        if (this.bolts.length < 34) {
+          this.bolts.push({ points: [{ x: pt.x, y: pt.y }, { x: pt.x + (Math.random() - 0.5) * 90, y: surface + 12 }], branches: [], age: 0, life: 0.16 });
+        }
+        nearBlocks(pt.x, surface + pool.level * 0.5, 215, (b) => {
+          let p = b.body.position;
+          if (p.x < pool.x - half || p.x > pool.x + half || p.y < surface - 4) return;
+          let depth = Math.min(1, Math.max(0, (p.y - surface) / (pool.level + 18)));
+          let fall = Math.max(0.25, 1 - Math.abs(p.x - pt.x) / 240);
+          if (b.material === "steel") {
+            damage(b, (16 + (b.frozen > 0.15 ? 10 : 0)) * depth * fall, p.x, p.y);
+            if (alive(b) && Math.random() < 0.45) sparkAt(p.x, p.y, "#9beaff", 1, 90);
+          } else if (b.material === "fuel") {
+            damage(b, 13 * depth * fall, p.x, p.y);
+            if (alive(b)) { b.heat = Math.min(1, b.heat + 0.22); b.burning = Math.max(b.burning, 2); }
+          } else if (b.material === "glass") {
+            damage(b, 7 * depth * fall, p.x, p.y);
+          }
+        });
+        break;
+      }
+      if (pt.y > 430) {
+        nearBlocks(pt.x, pt.y, 132, (b) => {
+          if (!((b._dfWet || 0) > 0) || (b._dfZapCd || 0) > 0) return;
+          if (b.material !== "steel" && b.material !== "fuel") return;
+          let p = b.body.position;
+          b._dfZapCd = 0.75;
+          damage(b, b.material === "fuel" ? 17 : 11, pt.x, pt.y);
+          if (alive(b)) sparkAt(p.x, p.y, "#9beaff", 2, 100);
+          if (alive(b) && b.material === "fuel") { b.heat = Math.min(1, b.heat + 0.28); b.burning = Math.max(b.burning, 2.2); }
+        });
+      }
+    }
+  }
+  for (let tor of tornadoes) {
+    let fed = false, soaked = false;
+    nearBlocks(tor.x, 516, 288, (b) => {
+      let p = b.body.position;
+      if (Math.abs(p.x - tor.x) > tor.width * 0.82 || p.y < 230 || p.y > 782) return;
+      if (b.burning > 0 || b.heat > 0.45) {
+        fed = true;
+        if (Math.random() < dt * 6) sparkAt(p.x, p.y, "#ffb35c", 1, 120);
+      }
+      if ((b._dfWet || 0) > 0.25) soaked = true;
+    });
+    for (let pool of floods) {
+      if (pool.level > 12 && Math.abs(pool.x - tor.x) < 120 + pool.level + tor.width * 0.5) {
+        soaked = true;
+        if (Math.random() < dt * 6) sparkAt(tor.x + (Math.random() - 0.5) * tor.width, 760, "#9beaff", 1, 160);
+      }
+    }
+    for (let lava of lavas) {
+      if (lava.temp > 0.05 && Math.abs(lava.x - tor.x) < lava.w * 0.6 + tor.width * 0.6) {
+        fed = true;
+        if (Math.random() < dt * 6) sparkAt(lava.x, 762, "#ffb35c", 1, 150);
+      }
+    }
+    if (fed) {
+      tor.life = Math.min(11, (tor.life || tor.age + 1) + dt * 0.22);
+      tor.width = Math.min(300, (tor.width || 120) + dt * 7);
+      if (!tor._dfFirenado) {
+        tor._dfFirenado = true;
+        popup("FIRENADO!", tor.x, 235, "#ffb35c", 1.15);
+      }
+    }
+    if (soaked) {
+      tor.life = Math.max(tor.age + 0.35, (tor.life || tor.age + 1) - dt * 0.72);
+      tor.width = Math.max(72, (tor.width || 120) - dt * 11);
+    }
+  }
+  for (let e of repulsors) {
+    nearBlocks(e.x, e.y, 135, (b) => {
+      if (b.burning > 0 && Math.random() < dt * 9) sparkAt(e.x, e.y, "#ffb35c", 1, 150);
+    });
+  }
+  for (let bh of blackHoles) {
+    nearBlocks(bh.x, bh.y, 330, (b) => {
+      let p = b.body.position;
+      if (b.frozen > 0.15) damage(b, 7 * dt, bh.x, bh.y);
+      if (b.burning > 0 && Math.random() < dt * 6) sparkAt(p.x, p.y, "#ffb35c", 1, 110);
+      if ((b._dfWet || 0) > 0 && Math.random() < dt * 2) sparkAt(p.x, p.y, "#8fefff", 1, 80);
+    });
+  }
+  for (let imp of implosions) {
+    if (imp.blasted) continue;
+    nearBlocks(imp.x, imp.y, 210, (b) => {
+      let p = b.body.position;
+      if (b.burning > 0 && Math.random() < dt * 4) sparkAt(p.x, p.y, "#ffb35c", 1, 100);
+      else if (b.frozen > 0.15 && Math.random() < dt * 3) sparkAt(p.x, p.y, "#a8f6ff", 1, 80);
+    });
+  }
+  let fireSources = [];
+  for (let b of snapshot) {
+    if (alive(b) && (b.burning > 0 || b.heat > 0.58)) {
+      fireSources.push({ x: b.body.position.x, y: b.body.position.y, r: (b.material === "fuel" || b.isFuel) ? 92 : 70 });
+    }
+  }
+  for (let lava of lavas) if (lava.temp > 0.05) fireSources.push({ x: lava.x, y: lava.y, r: 78 + lava.w * 0.3 });
+  for (let e of thermites) fireSources.push({ x: e.x, y: e.y, r: 92 });
+  for (let i = this.projectiles.length - 1; i >= 0; i--) {
+    let p = this.projectiles[i];
+    if (p.kind !== "firework" && p.kind !== "bomblet") continue;
+    let hit = false;
+    for (let s of fireSources) {
+      let dx = p.x - s.x, dy = p.y - s.y;
+      let rr = s.r + (p.kind === "firework" ? 18 : 8);
+      if (dx * dx + dy * dy <= rr * rr) { hit = true; break; }
+    }
+    if (hit) {
+      this.detonateProjectile(p);
+      this.projectiles.splice(i, 1);
+      popup("CHAIN REACTION!", p.x, p.y - 34, "#ffd166", 1.05);
+    }
+  }
+  if (world.trees) {
+    for (let tree of world.trees) {
+      if (!tree.alive) continue;
+      let lit = false;
+      nearBlocks(tree.x, 742, 105, (b) => { if (b.burning > 0 || b.heat > 0.62) lit = true; });
+      if (lit) {
+        tree.alive = false;
+        this.particles.emitShards(tree.x, 758, "#ff7d38", 5, false);
+      }
+    }
+  }
+}
+`;
+insertBefore("reaction engine method", "update(t){this.updateProjectiles(t),this.updateDynamite(t)", REACTION_METHOD);
+
 /* ================================================================== */
 /* WRITE + VERIFY                                                      */
 /* ================================================================== */

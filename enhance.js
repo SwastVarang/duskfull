@@ -101,6 +101,10 @@
   let lastSimFrameAt = 0;
   let booted = false;
   let simTime = 0;
+  let lastHintDisplay = null;
+  let lastTapDisplay = null;
+  let lastWowDisplay = null;
+  let lastAlarmShown = null;
 
   /* ------------------------------------------------------------------ */
   /* HOOKS (installed immediately so the module bundle can call them)    */
@@ -184,7 +188,7 @@
   function resize() {
     vw = Math.max(1, window.innerWidth || 1);
     vh = Math.max(1, window.innerHeight || 1);
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, vw * vh > 2400000 ? 1.5 : 1.75);
     if (overlay) {
       overlay.width = Math.max(1, Math.floor(vw * dpr));
       overlay.height = Math.max(1, Math.floor(vh * dpr));
@@ -399,7 +403,10 @@
 
   function spawnConfetti(x, y, n, space) {
     if (REDUCED_MOTION) return;
-    for (let i = 0; i < n; i++) {
+    let count = n;
+    if (avgFps < 38) count = Math.max(1, Math.ceil(n * 0.45));
+    else if (avgFps < 50) count = Math.max(1, Math.ceil(n * 0.7));
+    for (let i = 0; i < count; i++) {
       state.confetti.push({
         x: x, y: y,
         vx: (Math.random() - 0.5) * (space === 'screen' ? 90 : 320),
@@ -420,7 +427,10 @@
 
   function spawnDust(x, y, n, space) {
     if (REDUCED_MOTION) return;
-    for (let i = 0; i < n; i++) {
+    let count = n;
+    if (avgFps < 38) count = Math.max(1, Math.ceil(n * 0.45));
+    else if (avgFps < 50) count = Math.max(1, Math.ceil(n * 0.7));
+    for (let i = 0; i < count; i++) {
       state.confetti.push({
         x: x + (Math.random() - 0.5) * 26,
         y: y + (Math.random() - 0.5) * 10,
@@ -446,10 +456,11 @@
   }
 
   function updateConfetti(dt) {
-    if (!state.confetti.length) return;
-    const kept = [];
-    for (let i = 0; i < state.confetti.length; i++) {
-      const p = state.confetti[i];
+    const arr = state.confetti;
+    if (!arr.length) return;
+    let kept = 0;
+    for (let i = 0; i < arr.length; i++) {
+      const p = arr[i];
       p.age += dt;
       if (p.age >= p.life) continue;
       p.vy += (p.shape === 'puff' ? -50 : p.space === 'screen' ? 300 : 480) * dt;
@@ -457,9 +468,9 @@
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.rot += p.vr * dt;
-      kept.push(p);
+      arr[kept++] = p;
     }
-    state.confetti = kept;
+    arr.length = kept;
   }
 
   function drawConfetti(c, space) {
@@ -494,14 +505,14 @@
   }
 
   function updateRings(dt) {
-    if (!state.rings.length) return;
-    const kept = [];
-    for (let i = 0; i < state.rings.length; i++) {
-      const ring = state.rings[i];
-      ring.age += dt;
-      if (ring.age < ring.life) kept.push(ring);
+    const arr = state.rings;
+    if (!arr.length) return;
+    let kept = 0;
+    for (let i = 0; i < arr.length; i++) {
+      arr[i].age += dt;
+      if (arr[i].age < arr[i].life) arr[kept++] = arr[i];
     }
-    state.rings = kept;
+    arr.length = kept;
   }
 
   function drawRings(c) {
@@ -638,6 +649,59 @@
             startPanic(civ, pool.x, 150 + Math.random() * 60, 1.2 + Math.random() * 0.6);
           }
         }
+      }
+    }
+
+    // 2b. Other live hazards from the frame payload (lava, waves,
+    //     vortices, gravity wells): the crowd makes room.
+    function scareAt(hx, hy, r, speed, time, lift) {
+      for (let k = 0; k < state.civilians.length; k++) {
+        const civ = state.civilians[k];
+        const dx = civ.x - hx;
+        const dy = (civ.y - 12) - hy;
+        if (dx * dx + dy * dy > r * r) continue;
+        const dir = dx >= 0 ? 1 : -1;
+        civ.state = 'panic';
+        civ.dir = dir;
+        civ.panicVx = dir * Math.max(Math.abs(civ.panicVx), speed + Math.random() * 35);
+        civ.panicTime = Math.max(civ.panicTime, time);
+        if (lift && Math.abs(dx) < r * 0.55) hop(civ, lift + Math.random() * 35);
+      }
+    }
+    if (frame.lavaPools) {
+      for (let i = 0; i < frame.lavaPools.length; i++) {
+        const pool = frame.lavaPools[i];
+        if (pool.temp > 0.06) scareAt(pool.x, pool.y, pool.w * 0.75 + 95, 215, 1.8, 30);
+      }
+    }
+    if (frame.tsunamis) {
+      for (let i = 0; i < frame.tsunamis.length; i++) {
+        const wave = frame.tsunamis[i];
+        scareAt(wave.x, 720, wave.width * 0.75 + 85, 260, 2.2, 80);
+      }
+    }
+    if (frame.tornadoes) {
+      for (let i = 0; i < frame.tornadoes.length; i++) {
+        const tor = frame.tornadoes[i];
+        scareAt(tor.x, 650, tor.width + 140, 245, 2.2, 60);
+      }
+    }
+    if (frame.blackHoles) {
+      for (let i = 0; i < frame.blackHoles.length; i++) {
+        const bh = frame.blackHoles[i];
+        scareAt(bh.x, bh.y, 350, 235, 2.4, 45);
+      }
+    }
+    if (frame.repulsors) {
+      for (let i = 0; i < frame.repulsors.length; i++) {
+        const e = frame.repulsors[i];
+        scareAt(e.x, e.y, 170, 240, 1.8, 55);
+      }
+    }
+    if (frame.implosions) {
+      for (let i = 0; i < frame.implosions.length; i++) {
+        const imp = frame.implosions[i];
+        if (!imp.blasted) scareAt(imp.x, imp.y, 280, 220, 1.6, 40);
       }
     }
 
@@ -878,6 +942,8 @@
     const dmg = Math.max(0, Math.min(100, frame.destructionPct || 0));
     let active = Math.floor(Math.min(1, dmg / 28) * EMBER_COUNT);
     if (state.alarm > 0.5) active = Math.min(EMBER_COUNT, active + 8);
+    if (avgFps < 38) active = Math.ceil(active * 0.45);
+    else if (avgFps < 50) active = Math.ceil(active * 0.7);
     if (active <= 0) return;
     c.save();
     c.globalCompositeOperation = 'lighter';
@@ -1036,12 +1102,13 @@
     if (fresh && frame) checkUnlock(frame);
 
     // DOM chips (skip in screenshot mode).
-    if (hintEl) hintEl.style.display = screenshot ? 'none' : '';
-    if (tapcueEl) tapcueEl.style.display = screenshot ? 'none' : '';
-    if (wowEl) wowEl.style.display = screenshot ? 'none' : '';
+    const chipDisplay = screenshot ? 'none' : '';
+    if (hintEl && lastHintDisplay !== chipDisplay) { hintEl.style.display = chipDisplay; lastHintDisplay = chipDisplay; }
+    if (tapcueEl && lastTapDisplay !== chipDisplay) { tapcueEl.style.display = chipDisplay; lastTapDisplay = chipDisplay; }
+    if (wowEl && lastWowDisplay !== chipDisplay) { wowEl.style.display = chipDisplay; lastWowDisplay = chipDisplay; }
     if (alarmEl) {
       const showAlarm = !screenshot && (state.alarm > 0.34 || state.alarmPulse > 0.4);
-      alarmEl.classList.toggle('show', showAlarm);
+      if (showAlarm !== lastAlarmShown) { alarmEl.classList.toggle('show', showAlarm); lastAlarmShown = showAlarm; }
     }
 
     // ---------------- draw ----------------
@@ -1070,7 +1137,7 @@
       ctx.restore();
 
       // Screen-space layer.
-      if (!screenshot) drawCloudShadows(ctx, time);
+      if (!screenshot && avgFps >= 34) drawCloudShadows(ctx, time);
       if (!screenshot) drawAlarmFx(ctx);
     }
 
@@ -1082,7 +1149,7 @@
       ctx.fillRect(0, 0, vw, vh);
       ctx.restore();
 
-      if (grainPattern && !REDUCED_MOTION && avgFps > 34 && grainFrame % 2 === 0) {
+      if (grainPattern && !REDUCED_MOTION && avgFps > 50 && grainFrame % 3 === 0) {
         ctx.save();
         ctx.globalAlpha = 0.55;
         const ox = -((Math.random() * 160) | 0);

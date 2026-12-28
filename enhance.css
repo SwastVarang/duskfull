@@ -201,6 +201,15 @@ button:focus-visible, select:focus-visible {
   outline-offset: 2px !important;
 }
 
+/* Small screens: keep the glass look, drop the expensive blur radius */
+@media (max-width: 760px) {
+  .bottom-dock, .shop-card, .stats-drawer, .challenge-bar, .daily-bar,
+  .brand-chip, .threat-pill, .top-btn, .tp-btn {
+    -webkit-backdrop-filter: blur(7px) saturate(1.25) !important;
+    backdrop-filter: blur(7px) saturate(1.25) !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .detonate-btn, .threat-pill[data-level="4"], .threat-pill[data-level="5"],
   .bottom-dock.df-dock-bounce, .w-card.active { animation: none !important; }

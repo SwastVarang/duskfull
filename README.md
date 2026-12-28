@@ -27,7 +27,7 @@ with a **patch-based build** rather than a normal source tree:
 | Piece | Role |
 | --- | --- |
 | `assets/index-4934a88.js.original` | Pristine upstream bundle. **Never edit.** Build input. |
-| `tools/build-bundle.js` | The only supported way to change game code. Applies 142 asserted patches to the original, syntax-checks the result as an ES module, and only then writes `assets/index-4934a88.js`. If any anchor is missing/duplicated the build aborts and leaves the shipped bundle untouched. |
+| `tools/build-bundle.js` | The only supported way to change game code. Applies 157 asserted patches to the original, syntax-checks the result as an ES module, and only then writes `assets/index-4934a88.js`. If any anchor is missing/duplicated the build aborts and leaves the shipped bundle untouched. |
 | `assets/index-4934a88.js` | Built output — what `index.html` loads. Never hand-edit; rebuild instead. |
 | `enhance.js` | Runtime layer (pedestrians, alarm FX, vignette/grain, embers) drawn on an overlay canvas via the `window.__DUSKFALL__` hooks (`onFrame(payload)`, `onBlast(x, y, r, info)`) that `build-bundle.js` injects into the bundle. Plus the kid layer (below). |
 | `enhance.css` | Storybook toy UI overrides (matte plum panels, chunky cream buttons, Baloo 2 type), loaded after the bundle CSS. |
@@ -107,6 +107,39 @@ total collapse. The model now (builder section 9):
 Result: tap → bruise/crack/scorch; sustained fire → structural failure;
 big weapons (nuke, railgun, thermite vs steel) still finish the job.
 
+### Elemental reactions + performance governor
+
+The weapons now interact with each other, not just with buildings
+(builder section 10 — one throttled pass at ~11 Hz over a 96 px spatial
+grid, with its own particle budget scaled by the existing quality
+governor):
+
+- **Lava × flood**: violent steam, quenching into a **basalt crust**
+  (drawn on the block, sheds 30% damage), and occasional STEAM BURST!
+  pressure pops instead of silent cooling.
+- **Hot × frozen**: thermal shock — steaming cracks (freeze a burning
+  block and it pays for it), then basalt scoring if it survives.
+- **Acid**: Acid Rain leaves corrosive residue that keeps eating
+  steel/fuel/concrete, boils off on hot blocks, and dilutes in flood.
+- **Electric × water**: lightning/EMP/railgun arcs striking flood
+  water or wet steel/fuel chain through it — ELECTRIC WATER!
+- **Flood × freeze ray**: submerged blocks ice over; **thermite**
+  hisses and slows underwater, runs hotter in lava; wet blocks refuse
+  to catch spreading fire and seep fuel at the surface.
+- **Firenadoes**: tornadoes fed by flames/lava grow longer and wider;
+  flood-soaked ones drown. Fireworks and bomblets crossing flames
+  chain-detonate. The street crowd flees lava, waves, vortices and
+  gravity wells, not just blasts.
+
+Performance: `damageBlock` membership is now O(1) (body map instead of
+an array scan per hit), the flood pass got the same fix, the FPS
+governor sheds particles faster and deeper, the overlay caps its
+render resolution, scales confetti/embers/grain/cloud-shadows by
+measured FPS, compacts particle lists in place, and no longer touches
+the DOM every frame. The CrazyGames SDK is deferred (it used to block
+parsing) with a preconnect. A fall-through bug where Flood also
+launched Party Rockets is fixed.
+
 ## Suggested next steps
 
 Deliberately not done here — listed so they aren't lost:
@@ -126,6 +159,9 @@ Deliberately not done here — listed so they aren't lost:
 5. **Tests for `enhance.js`.** The pedestrian/alarm simulation is pure-ish logic
    with no coverage; a small jsdom/node harness feeding fake `onFrame`/`onBlast`
    payloads would lock it in. CI currently only checks syntax + build drift.
-6. **More combo reactions.** The best sandbox moments are emergent (flood×lava,
-   EMP×freeze…). Each new reaction in `tools/build-bundle.js` is a few lines:
-   e.g. thermite+flood steam bursts, repair-during-storm, fireworks chains.
+6. **Deepen the reaction matrix.** Section 10 covers elements against
+   elements and materials; the next layer is entities — e.g. vehicles
+   carrying fuel through floodwater, crafts caught in firenadoes,
+   portals moving lava/wet states between endpoints, UFO tractor beams
+   in zero-G. The reaction pass is the place to add them (grid + budgets
+   already exist).
