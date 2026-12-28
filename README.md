@@ -27,7 +27,7 @@ with a **patch-based build** rather than a normal source tree:
 | Piece | Role |
 | --- | --- |
 | `assets/index-4934a88.js.original` | Pristine upstream bundle. **Never edit.** Build input. |
-| `tools/build-bundle.js` | The only supported way to change game code. Applies 157 asserted patches to the original, syntax-checks the result as an ES module, and only then writes `assets/index-4934a88.js`. If any anchor is missing/duplicated the build aborts and leaves the shipped bundle untouched. |
+| `tools/build-bundle.js` | The only supported way to change game code. Applies 219 asserted patches to the original, syntax-checks the result as an ES module, and only then writes `assets/index-4934a88.js`. If any anchor is missing/duplicated the build aborts and leaves the shipped bundle untouched. |
 | `assets/index-4934a88.js` | Built output — what `index.html` loads. Never hand-edit; rebuild instead. |
 | `enhance.js` | Runtime layer (pedestrians, alarm FX, vignette/grain, embers) drawn on an overlay canvas via the `window.__DUSKFALL__` hooks (`onFrame(payload)`, `onBlast(x, y, r, info)`) that `build-bundle.js` injects into the bundle. Plus the kid layer (below). |
 | `enhance.css` | Storybook toy UI overrides (matte plum panels, chunky cream buttons, Baloo 2 type), loaded after the bundle CSS. |
@@ -65,16 +65,17 @@ with a rich, saturated destruction-sandbox look:
 
 - **City** (builder sections 6–7): per-building seeded facades in saturated
   cream/peach/rose/sage/sapphire/butter, warm plaster fractured blocks,
-  rounded windows, arched doors, a premium indigo→violet→coral→gold dusk sky
-  (plus refreshed day/night), flat outlined clouds, rolling hills, sky-aware
+  rounded windows, arched doors, a warm muted dusk sky (plus refreshed
+  day/night), flat outlined clouds, rolling hills, sky-aware
   lifted skyline/ground colours, glowing street lamps, rooftop gardens,
   festival bunting, and striped shop awnings.
 - **Detailed-realism pass**: painterly facade detail (window frames, glass
   reflections, shop signs, AC units, parapet railings, drain pipes), beveled
   and textured fractured blocks, landing/blast dust, drifting cloud shadows.
-- **Toy-glass UI** (`enhance.css`): Baloo 2 type, frosted indigo glass panels,
-  accent-gradient weapon cards that glow when active, a saturated
-  coral→orange DETONATE button, spectrum power slider.
+- **Premium matte UI** (`enhance.css` / `enhance.js`): warm charcoal panels,
+  parchment active weapon cards, clay-and-brass accents, flat solid colours
+  throughout — no neon gradients or glow. Easy on the eyes; still big,
+  rounded and kid-readable.
 - **Sandbox combos**: flood + lava = steam, EMP + frozen = CHAIN REACTION
   (bonus damage + callout), seismic/flood shatter frozen blocks, thermite
   melts freeze, and two newer toys — **Party Rockets** (seven coloured
@@ -140,6 +141,23 @@ the DOM every frame. The CrazyGames SDK is deferred (it used to block
 parsing) with a preconnect. A fall-through bug where Flood also
 launched Party Rockets is fixed.
 
+### Matte art direction + sealed-room water pressure
+
+A fresh-eyes art pass (builder section 11) retired the neon-glass look
+everywhere: material palettes, sky themes, facade tints and flood water
+are muted to warm matte tones, and the UI overlay uses flat charcoal /
+parchment / clay / brass with no gradients or glow.
+
+Flood water also learned physics: holding the Flood Gate against a
+sealed room (walls + ceiling slab intact, derived per building floor)
+builds hydrostatic pressure. Seams **leak** first (LEAK! spray at the
+wall bases), then the weakest wall **strains and cracks** — visible
+crack lines, dust, outward bulge — and if you keep holding, it
+**bursts** (WALL BURST!): the pool vents, a jet sprays from the breach,
+and the room keeps a permanent weakness scar so the next hold bursts
+sooner. Open-top or broken-open rooms never pressurize, and shallow
+water only seeps — depth decides whether it can burst.
+
 ## Suggested next steps
 
 Deliberately not done here — listed so they aren't lost:
@@ -159,9 +177,9 @@ Deliberately not done here — listed so they aren't lost:
 5. **Tests for `enhance.js`.** The pedestrian/alarm simulation is pure-ish logic
    with no coverage; a small jsdom/node harness feeding fake `onFrame`/`onBlast`
    payloads would lock it in. CI currently only checks syntax + build drift.
-6. **Deepen the reaction matrix.** Section 10 covers elements against
-   elements and materials; the next layer is entities — e.g. vehicles
-   carrying fuel through floodwater, crafts caught in firenadoes,
-   portals moving lava/wet states between endpoints, UFO tractor beams
-   in zero-G. The reaction pass is the place to add them (grid + budgets
+6. **Deepen the reaction matrix.** Sections 10–11 cover elements, materials
+   and sealed-room pressure; the next layer is entities — e.g. vehicles
+   carrying fuel through floodwater, crafts caught in firenadoes, portals
+   moving lava/wet states between endpoints, UFO tractor beams in zero-G.
+   The reaction/pressure passes are the place to add them (grid + budgets
    already exist).

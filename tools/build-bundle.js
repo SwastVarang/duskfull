@@ -2061,6 +2061,259 @@ updateReactions(t) {
 insertBefore("reaction engine method", "update(t){this.updateProjectiles(t),this.updateDynamite(t)", REACTION_METHOD);
 
 /* ================================================================== */
+/* 11. MATTE ART DIRECTION + SEALED-ROOM WATER PRESSURE               */
+/*                                                                     */
+/* Fresh-eyes pass: the previous jewel/neon palette is muted to      */
+/* warm matte tones (materials, skies, facades, flood water), and    */
+/* flood water now respects sealed rooms. Holding water against a    */
+/* room builds hydrostatic pressure: seams leak, walls strain and    */
+/* crack, and at the limit the weakest wall bursts — venting the     */
+/* pool and leaving the room weaker for the next hold. Pressure is   */
+/* per room (building x floor, derived from the block layout),       */
+/* throttled, and particle-budgeted like the reaction pass.          */
+/* ================================================================== */
+console.log("[11] matte art direction + sealed-room water pressure");
+
+const MATTE_PALETTE = [
+  ["baseColor:\"#dcab7d\"", "baseColor:\"#c8b08a\""],
+  ["trimColor:\"#b08e64\"", "trimColor:\"#98805f\""],
+  ["shardColor:\"#a98b6b\"", "shardColor:\"#8d7760\""],
+  ["rimColor:\"#ff9d6a\"", "rimColor:\"#d9a066\""],
+  ["baseColor:\"#7ab8e8\"", "baseColor:\"#8aa8b8\""],
+  ["trimColor:\"#6fa8cf\"", "trimColor:\"#7d99a8\""],
+  ["shardColor:\"#bee9ff\"", "shardColor:\"#b5ccd6\""],
+  ["rimColor:\"#98ebff\"", "rimColor:\"#9db8c4\""],
+  ["baseColor:\"#7e93bd\"", "baseColor:\"#8d94a6\""],
+  ["trimColor:\"#6e7b9e\"", "trimColor:\"#777d8c\""],
+  ["shardColor:\"#9aa7c4\"", "shardColor:\"#a7acb8\""],
+  ["rimColor:\"#ffb570\"", "rimColor:\"#c2a173\""],
+  ["baseColor:\"#d95f66\"", "baseColor:\"#b45a52\""],
+  ["trimColor:\"#e0786f\"", "trimColor:\"#c47a6a\""],
+  ["shardColor:\"#f0917f\"", "shardColor:\"#cd8a76\""],
+  ["rimColor:\"#ff8a5b\"", "rimColor:\"#c97a5a\""],
+  ["windowLitColor:\"#ffd485\"", "windowLitColor:\"#e8cf9e\""],
+  ["windowAltColor:\"#ff9b5e\"", "windowAltColor:\"#d9a877\""],
+  ["windowLitColor:\"#aef1ff\"", "windowLitColor:\"#b9d2dc\""],
+  ["windowAltColor:\"#ffd996\"", "windowAltColor:\"#e3d3ae\""],
+  ["windowLitColor:\"#ffd98a\"", "windowLitColor:\"#e6cf9f\""],
+  ["windowAltColor:\"#a8d5ff\"", "windowAltColor:\"#a9bfce\""],
+  ["windowLitColor:\"#ffb86c\"", "windowLitColor:\"#dda06e\""],
+  ["windowAltColor:\"#ff6454\"", "windowAltColor:\"#c96a5a\""],
+  ["skyTop:\"#2f6fd0\"", "skyTop:\"#5b7fa6\""],
+  ["skyUpper:\"#5ea9e6\"", "skyUpper:\"#84a7c2\""],
+  ["skyMid:\"#9fd3f5\"", "skyMid:\"#b3c9d4\""],
+  ["skyLow:\"#d8f2fd\"", "skyLow:\"#d9ded2\""],
+  ["skyTop:\"#1d2b63\"", "skyTop:\"#2b3448\""],
+  ["skyUpper:\"#6d3b8a\"", "skyUpper:\"#5d4c5e\""],
+  ["skyMid:\"#d94f70\"", "skyMid:\"#b06a5e\""],
+  ["skyLow:\"#ff8a4a\"", "skyLow:\"#d99a68\""],
+  ["horizonGlow:\"#ffc46b\"", "horizonGlow:\"#e0b57e\""],
+  ["cloudTop:\"#7a4a86\"", "cloudTop:\"#66536a\""],
+  ["cloudMid:\"#f28b82\"", "cloudMid:\"#c98d7a\""],
+  ["skyTop:\"#0a1030\"", "skyTop:\"#141a26\""],
+  ["skyUpper:\"#17205c\"", "skyUpper:\"#232d42\""],
+  ["skyMid:\"#28337a\"", "skyMid:\"#36415a\""],
+  ["skyLow:\"#3d3483\"", "skyLow:\"#4a4a63\""],
+  ["horizonGlow:\"#5b4b9e\"", "horizonGlow:\"#6a5f78\""],
+  ["cloudTop:\"#1d2450\"", "cloudTop:\"#28324a\""],
+  ["cloudMid:\"#333d75\"", "cloudMid:\"#46536e\""],
+  ["cloudRim:\"#93a5e8\"", "cloudRim:\"#8b9bb4\""],
+  ["\"#f5b183\"", "\"#d3a184\""],
+  ["\"#ec8f5f\"", "\"#c0835f\""],
+  ["\"#ef9db0\"", "\"#c99fa3\""],
+  ["\"#e07a92\"", "\"#b57f88\""],
+  ["\"#7fa8d9\"", "\"#8aa3b8\""],
+  ["\"#5d8cc0\"", "\"#71879c\""],
+  ["\"#f7dc8a\"", "\"#dcc084\""],
+  ["\"#eec25e\"", "\"#cda95e\""],
+  ["\"#7fbfe9\",\"#a9dcf7\",\"#d5f0fc\"", "\"#93aebf\",\"#b7cbd4\",\"#d3dcd2\""],
+  ["\"#24405f\",\"#31567e\",\"#406c99\"", "\"#2c3a4a\",\"#3d4f63\",\"#54687c\""],
+  ["\"#4a7fb5\",\"#6ea3d4\",\"#9cc8ec\"", "\"#71879c\",\"#8ba2b2\",\"#a9bfc4\""]
+];
+for (const pair of MATTE_PALETTE) replaceOnce("matte palette " + pair[0], pair[0], pair[1]);
+
+replaceOnce("flood water matte 1", "grad.addColorStop(0, \"rgba(140,208,255,0.82)\")", "grad.addColorStop(0, \"rgba(158,182,198,0.8)\")");
+replaceOnce("flood water matte 2", "grad.addColorStop(0.12, \"rgba(58,140,230,0.72)\")", "grad.addColorStop(0.12, \"rgba(84,118,144,0.7)\")");
+replaceOnce("flood water matte 3", "grad.addColorStop(0.55, \"rgba(22,72,160,0.8)\")", "grad.addColorStop(0.55, \"rgba(44,70,98,0.8)\")");
+replaceOnce("flood water matte 4", "grad.addColorStop(1, \"rgba(8,26,74,0.92)\")", "grad.addColorStop(1, \"rgba(18,30,46,0.92)\")");
+replaceOnce("flood surface matte", "t.strokeStyle = \"rgba(228,246,255,0.9)\"", "t.strokeStyle = \"rgba(214,226,232,0.75)\"");
+replaceOnce("water pressure tick", "this.updateThermites(t),this.updateReactions(t);let a=this.tornadoes.length>0", "this.updateThermites(t),this.updateReactions(t),this.updateWaterPressure(t);let a=this.tornadoes.length>0");
+replaceOnce("pressure crack draw", "t.fillRect(-l,-i,a.width,5)),this.dfBlockDamage(t,a,l,i,e),t.restore()}", "t.fillRect(-l,-i,a.width,5)),a._dfPressure>.16&&(t.strokeStyle=\"rgba(16,13,18,\"+Math.min(.6,a._dfPressure*.62).toFixed(3)+\")\",t.lineWidth=1.3,t.beginPath(),t.moveTo(-l*.62,-i*.72),t.lineTo(-l*.18,-i*.18),t.lineTo(l*.16,i*.12),t.lineTo(l*.5,i*.58),a._dfPressure>.48&&t.lineTo(l*.78,i*.82),t.stroke(),a._dfPressure>.42&&(t.beginPath(),t.moveTo(l*.44,-i*.8),t.lineTo(l*.08,-i*.24),t.lineTo(-l*.24,i*.28),t.stroke()),a._dfPressure>.62&&(t.beginPath(),t.moveTo(-l*.8,i*.1),t.lineTo(-l*.3,i*.34),t.lineTo(l*.05,i*.2),t.stroke())),this.dfBlockDamage(t,a,l,i,e),t.restore()}");
+
+const WATER_PRESSURE_METHOD = `
+updateWaterPressure(t) {
+  this._wpClock = (this._wpClock || 0) + t;
+  if (this._wpClock < 0.07) return;
+  let dt = Math.min(0.2, this._wpClock);
+  this._wpClock = 0;
+  let world = this.world;
+  let floods = this.floodLevels || [];
+  if (!world || !world.blocks || !floods.length) return;
+  let alive = function (b) { return b && b.body && (!world.bodyToBlock || world.bodyToBlock.get(b.body.id) === b); };
+  let snapshot = world.blocks.slice();
+  for (let b of snapshot) {
+    if (b._dfPressure > 0) b._dfPressure = Math.max(0, b._dfPressure - dt * 0.4);
+  }
+  let rooms = new Map();
+  for (let b of snapshot) {
+    if (!alive(b) || b.isDebris || !(b.buildingId > 0)) continue;
+    let key = b.buildingId + ":" + b.floorIndex;
+    let room = rooms.get(key);
+    if (!room) {
+      room = { walls: [], slab: null };
+      rooms.set(key, room);
+    }
+    if (b.role === "beam" || b.role === "roof") {
+      if (b.role === "roof" || !room.slab) room.slab = b;
+    } else {
+      room.walls.push(b);
+    }
+  }
+  let fxBudget = Math.round(14 * Math.max(0.35, Math.min(1, this.particles.qualityScale || 1)));
+  let fxUsed = 0;
+  let leakDrop = (x, y, dirX, power) => {
+    if (fxUsed >= fxBudget) return;
+    fxUsed++;
+    this.particles.spawn({
+      kind: "spark", x: x, y: y,
+      vx: dirX * (60 + Math.random() * 130) * power, vy: 30 + Math.random() * 90,
+      size: 2 + Math.random() * 1.6, endSize: 0.6, life: 0.32 + Math.random() * 0.2,
+      color: "#d7e6ee", alpha: 0.9, gravity: 620, drag: 0.98
+    });
+  };
+  let popupCd = (slab) => { return (slab._dfPopCd || 0) <= 0; };
+  for (let room of rooms.values()) {
+    let slab = room.slab;
+    let walls = room.walls;
+    if (!slab || walls.length < 2 || !alive(slab)) continue;
+    let leftWall = walls[0], rightWall = walls[0];
+    for (let w of walls) {
+      if (w.body.position.x < leftWall.body.position.x) leftWall = w;
+      if (w.body.position.x > rightWall.body.position.x) rightWall = w;
+    }
+    if (leftWall === rightWall) continue;
+    let lp = leftWall.body.position, rp = rightWall.body.position, sp = slab.body.position;
+    let innerL = lp.x;
+    let innerR = rp.x;
+    let roomWidth = innerR - innerL;
+    if (roomWidth < 30 || roomWidth > 280) continue;
+    let roomBottom = Math.max(lp.y + leftWall.height * 0.5, rp.y + rightWall.height * 0.5);
+    let roomTop = sp.y + slab.height * 0.5;
+    let height = roomBottom - roomTop;
+    if (height < 18 || height > 95) continue;
+    if (slab.width < (rp.x + rightWall.width * 0.5 - (lp.x - leftWall.width * 0.5)) * 0.55) continue;
+    let intact = function (b) {
+      if (!alive(b)) return false;
+      let ix = b.initX !== undefined ? b.initX : b.body.position.x;
+      let iy = b.initY !== undefined ? b.initY : b.body.position.y;
+      let dx = b.body.position.x - ix, dy = b.body.position.y - iy;
+      return dx * dx + dy * dy < 4096 && Math.abs(b.body.angle || 0) < 0.34;
+    };
+    if (!intact(leftWall) || !intact(rightWall) || !intact(slab)) continue;
+    if (leftWall.hp < leftWall.maxHp * 0.08 || rightWall.hp < rightWall.maxHp * 0.08) continue;
+    if (slab.hp < slab.maxHp * 0.15) continue;
+    let pool = null, frac = 0;
+    for (let p of floods) {
+      if (p.level < 6) continue;
+      let surface = 776 - p.level;
+      let half = 120 + p.level;
+      if (surface > roomBottom - 4) continue;
+      if (p.x + half < innerL + 14 || p.x - half > innerR - 14) continue;
+      let f = Math.max(0, Math.min(1.4, (roomBottom - surface) / height));
+      if (f > frac) { frac = f; pool = p; }
+    }
+    let weak = Math.min(1, slab._dfRoomWeak || 0);
+    if (!pool) {
+      slab._dfRoomPressure = Math.max(0, (slab._dfRoomPressure || 0) - dt * 0.3);
+      continue;
+    }
+    let cap = 0.3 + 0.95 * frac;
+    let rate = (0.05 + 0.13 * frac) * (pool.hold > 0 ? 1.55 : 1) * (1 + weak * 0.8);
+    let pressure = slab._dfRoomPressure || 0;
+    if (cap > pressure) pressure = Math.min(cap, pressure + rate * dt);
+    else pressure = Math.max(cap, pressure - dt * 0.3);
+    slab._dfRoomPressure = pressure;
+    slab._dfPopCd = Math.max(0, (slab._dfPopCd || 0) - dt);
+    leftWall._dfPressure = Math.max(leftWall._dfPressure || 0, pressure);
+    rightWall._dfPressure = Math.max(rightWall._dfPressure || 0, pressure);
+    slab._dfPressure = Math.max(slab._dfPressure || 0, pressure * 0.85);
+    if (pressure < 0.15) slab._dfLeakPop = false;
+    if (pressure > 0.34 && !slab._dfLeakPop) {
+      slab._dfLeakPop = true;
+      if (popupCd(slab)) {
+        slab._dfPopCd = 2.2;
+        this.particles.addPopup((innerL + innerR) * 0.5, Math.max(110, roomTop - 34), "LEAK!", "#ecdcbd", 0.95);
+      }
+    }
+    if (pressure > 0.32) {
+      let live = (pressure - 0.32) * 2.2;
+      if (Math.random() < dt * 7 * live) leakDrop(lp.x - leftWall.width * 0.5, lp.y + leftWall.height * 0.32, -1, 0.6 + pressure * 0.6);
+      if (Math.random() < dt * 7 * live) leakDrop(rp.x + rightWall.width * 0.5, rp.y + rightWall.height * 0.32, 1, 0.6 + pressure * 0.6);
+      if (pressure > 0.55 && Math.random() < dt * 5 * live) leakDrop(sp.x - slab.width * 0.32, roomTop + 2, -0.4, 0.5 + pressure * 0.5);
+    }
+    if (slab._dfJetT > 0) {
+      slab._dfJetT -= dt;
+      leakDrop(slab._dfJetX || 0, slab._dfJetY || 0, slab._dfJetDir || 1, 1.1);
+      if (Math.random() < 0.5) leakDrop(slab._dfJetX || 0, slab._dfJetY || 0, slab._dfJetDir || 1, 0.9);
+    }
+    if (pressure > 0.5) {
+      let strain = Math.min(1, (pressure - 0.5) * 2);
+      let crackDps = function (b) {
+        let base = b.material === "glass" ? 30 : b.material === "fuel" ? 16 : b.material === "concrete" ? 10 : 5;
+        return base * strain * dt;
+      };
+      let weakest = null, weakestFrac = 9;
+      for (let w of [leftWall, rightWall]) {
+        let fr = (w.hp / Math.max(1, w.maxHp)) * (w.material === "glass" ? 0.55 : w.material === "steel" ? 1.6 : 1);
+        if (fr < weakestFrac) { weakestFrac = fr; weakest = w; }
+      }
+      if (weakest && alive(weakest)) world.damageBlock(weakest, crackDps(weakest), weakest.body.position.x, weakest.body.position.y, false);
+      if (alive(slab)) world.damageBlock(slab, crackDps(slab) * 0.6, sp.x, roomTop + 4, false);
+      if (typeof O !== "undefined" && O.default && O.default.Body && O.default.Sleeping) {
+        let pushT = dt * 60;
+        O.default.Sleeping.set(leftWall.body, false);
+        O.default.Body.applyForce(leftWall.body, lp, { x: -0.009 * pressure * pushT * leftWall.body.mass, y: 0 });
+        O.default.Sleeping.set(rightWall.body, false);
+        O.default.Body.applyForce(rightWall.body, rp, { x: 0.009 * pressure * pushT * rightWall.body.mass, y: 0 });
+        O.default.Sleeping.set(slab.body, false);
+        O.default.Body.applyForce(slab.body, sp, { x: 0, y: -0.005 * pressure * pushT * slab.body.mass });
+      }
+      if (Math.random() < dt * 2.2 && this.particles.emitShards) {
+        let bw = Math.random() < 0.5 ? leftWall : rightWall;
+        this.particles.emitShards(bw.body.position.x, bw.body.position.y, "#8d7760", 3, false);
+      }
+    }
+    let minWallFrac = Math.min(leftWall.hp / Math.max(1, leftWall.maxHp), rightWall.hp / Math.max(1, rightWall.maxHp));
+    let breachAt = 1.02 - 0.38 * weak - 0.16 * Math.max(0, 1 - Math.min(1, Math.max(0, minWallFrac)));
+    if (pressure >= breachAt) {
+      let resOf = function (w) { return (w.hp / Math.max(1, w.maxHp)) * (w.material === "glass" ? 0.55 : w.material === "steel" ? 1.6 : 1); };
+      let victim = resOf(leftWall) <= resOf(rightWall) ? leftWall : rightWall;
+      let vp = victim.body.position;
+      let dir = victim === leftWall ? -1 : 1;
+      let breachY = Math.max(roomTop + 8, Math.min(vp.y + victim.height * 0.25, roomBottom - 6));
+      let factor = victim.material === "glass" ? 0.66 : victim.material === "steel" ? 1.3 : victim.material === "fuel" ? 0.95 : 0.8;
+      world.damageBlock(victim, victim.maxHp * factor, vp.x - dir * victim.width * 0.5, breachY, false);
+      victim._dfPressure = 1;
+      if (world.applyBlast) world.applyBlast({ x: vp.x, y: breachY, radius: 92, force: 22, damage: 12, shake: 3.5, hitStop: 0, color: "#d7e6ee" });
+      if (world.addShake) world.addShake(5);
+      for (let i = 0; i < 9; i++) leakDrop(vp.x + dir * victim.width * 0.5, breachY + (Math.random() - 0.5) * 18, dir, 1.5);
+      slab._dfJetT = 1.4;
+      slab._dfJetX = vp.x + dir * victim.width * 0.5;
+      slab._dfJetY = breachY;
+      slab._dfJetDir = dir;
+      slab._dfRoomWeak = Math.min(1, weak + 0.45);
+      slab._dfRoomPressure = 0.18;
+      pool.level = Math.max(0, pool.level - height * 0.55 - 26);
+      slab._dfPopCd = 1.6;
+      this.particles.addPopup(vp.x + dir * 30, Math.max(110, breachY - 44), "WALL BURST!", "#f2e7cf", 1.05);
+    }
+  }
+}
+`;
+insertBefore("water pressure method", "updateReactions(t) {", WATER_PRESSURE_METHOD);
+
+
+/* ================================================================== */
 /* WRITE + VERIFY                                                      */
 /* ================================================================== */
 const tmpCheck = path.join(__dirname, "_check.mjs");

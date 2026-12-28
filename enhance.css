@@ -1,182 +1,183 @@
-/* DUSKFALL — premium glass UI overrides.
- * Frosted indigo glass, accent-tinted weapon cards, saturated gradient
- * buttons: the polished destruction-sandbox look, kept kid-readable.
- * Loaded after the bundle CSS (assets/index-*.css); !important beats the
- * bundle where needed. Kid-layer pieces (#df-tapcue, #df-wow) are styled
- * in enhance.js. */
+/* DUSKFALL — premium matte UI.
+ * Warm charcoal panels, parchment active states, clay & brass accents.
+ * Flat matte surfaces only: no neon gradients, no glow bloom — easy on
+ * the eyes, still kid-readable. Loaded after the bundle CSS
+ * (assets/index-*.css); !important beats the bundle where needed.
+ * Kid-layer pieces (#df-tapcue, #df-wow) are styled in enhance.js. */
+:root {
+  --df-panel: #2b2721;
+  --df-panel-2: #35302a;
+  --df-line: #554c3e;
+  --df-cream: #f3ead9;
+  --df-dim: #c9bba3;
+  --df-clay: #bc6a4b;
+  --df-brass: #d9a960;
+}
+
 body, #ui-root, button, select, input {
   font-family: "Baloo 2", ui-rounded, "SF Pro Rounded", system-ui, sans-serif !important;
 }
 
-/* ---------- Panels: frosted indigo glass with a warm rim light ---------- */
+/* ---------- Panels: solid matte charcoal, hairline warm border ---------- */
 .bottom-dock, .shop-card, .stats-drawer, .challenge-bar, .daily-bar,
 .brand-chip, .threat-pill {
-  background: linear-gradient(165deg, rgba(38, 28, 70, 0.86), rgba(18, 14, 38, 0.82)) !important;
-  border: 1px solid rgba(255, 200, 140, 0.45) !important;
-  border-radius: 20px !important;
-  box-shadow: 0 14px 36px rgba(10, 6, 26, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(1.5) !important;
-  backdrop-filter: blur(14px) saturate(1.5) !important;
+  background: var(--df-panel) !important;
+  border: 1px solid var(--df-line) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 12px 30px rgba(22, 18, 13, 0.42), inset 0 1px 0 rgba(243, 234, 217, 0.07) !important;
+  -webkit-backdrop-filter: blur(10px) saturate(0.85) !important;
+  backdrop-filter: blur(10px) saturate(0.85) !important;
 }
-.bottom-dock { border-radius: 24px !important; padding: 10px 12px !important; }
-.shop-card { border-radius: 24px !important; }
+.bottom-dock { border-radius: 22px !important; padding: 10px 12px !important; }
+.shop-card { border-radius: 22px !important; }
 
-/* Brand — gold-to-rose gradient wordmark */
+/* Brand — quiet cream wordmark, brass rule underneath via border */
 .brand-chip {
   font-size: 17px !important;
   font-weight: 800 !important;
-  letter-spacing: 0.06em !important;
-  border-radius: 14px !important;
-  transform: rotate(-2deg) !important;
-  background: linear-gradient(90deg, #ffd98f, #ff9a5c 55%, #ff7a8a) !important;
-  -webkit-background-clip: text !important;
-  background-clip: text !important;
-  color: transparent !important;
-  filter: drop-shadow(0 2px 0 rgba(60, 20, 40, 0.45)) !important;
+  letter-spacing: 0.14em !important;
+  border-radius: 12px !important;
+  color: var(--df-cream) !important;
+  border-bottom: 3px solid var(--df-brass) !important;
 }
 
-/* ---------- Weapon cards: accent-tinted glass, glowing when active ---------- */
+/* ---------- Weapon cards: matte stone, parchment when active ---------- */
 .w-card {
-  background: #2b2144 !important;
-  background: linear-gradient(165deg, color-mix(in srgb, var(--accent, #7744ff) 34%, rgba(26, 18, 48, 0.92)), rgba(26, 18, 48, 0.92) 62%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.22) !important;
-  border-bottom: 3px solid var(--accent, #7744ff) !important;
-  border-radius: 18px !important;
+  background: var(--df-panel-2) !important;
+  border: 1px solid var(--df-line) !important;
+  border-bottom: 3px solid color-mix(in srgb, var(--accent, #8a7a63) 45%, #6b6255) !important;
+  border-radius: 16px !important;
   min-height: 64px !important;
   padding: 8px 4px !important;
-  color: #fff3e2 !important;
-  box-shadow: 0 6px 16px rgba(10, 6, 26, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.16) !important;
-  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease, background 0.18s ease !important;
+  color: var(--df-cream) !important;
+  box-shadow: 0 4px 12px rgba(22, 18, 13, 0.35) !important;
+  transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease !important;
 }
 .w-card:hover {
-  transform: translateY(-3px) scale(1.04) !important;
-  box-shadow: 0 10px 22px rgba(10, 6, 26, 0.5), 0 0 16px -4px var(--accent, #7744ff), inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
+  transform: translateY(-2px) !important;
+  background: #403a31 !important;
+  border-color: #6e6353 !important;
 }
 .w-card.active {
-  background: #3a2a5e !important;
-  background: linear-gradient(165deg, var(--accent, #7744ff), color-mix(in srgb, var(--accent, #7744ff) 52%, #1c1430)) !important;
-  border-color: rgba(255, 255, 255, 0.65) !important;
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35), 0 0 22px -2px var(--accent, #7744ff), 0 10px 20px rgba(10, 6, 26, 0.45) !important;
-  transform: scale(1.07) !important;
-  animation: dfCardPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+  background: #e9dcc0 !important;
+  border-color: #cfc09c !important;
+  border-bottom-color: var(--df-clay) !important;
+  color: #2b241c !important;
+  box-shadow: 0 6px 16px rgba(22, 18, 13, 0.4) !important;
+  transform: scale(1.04) !important;
+  animation: dfCardPop 0.3s ease !important;
 }
 @keyframes dfCardPop {
-  0% { transform: scale(1.22); }
-  100% { transform: scale(1.07); }
+  0% { transform: scale(1.12); }
+  100% { transform: scale(1.04); }
 }
-.w-card:active { transform: scale(0.95) !important; }
-.w-name { color: #fff3e2 !important; font-size: 11.5px !important; font-weight: 800 !important; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4) !important; }
-.w-card.active .w-name { color: #ffffff !important; }
-.w-key { color: #ffd9a0 !important; opacity: 0.75 !important; }
-.w-icon { width: 38px !important; height: 38px !important; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35)) !important; }
+.w-card:active { transform: scale(0.96) !important; }
+.w-name { color: var(--df-cream) !important; font-size: 11.5px !important; font-weight: 800 !important; }
+.w-card.active .w-name { color: #2b241c !important; }
+.w-key { color: var(--df-dim) !important; opacity: 0.8 !important; }
+.w-card.active .w-key { color: #6b5a43 !important; }
+.w-icon { width: 38px !important; height: 38px !important; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.3)) !important; }
 .w-icon svg { width: 100% !important; height: 100% !important; }
-.w-lock { border-radius: 16px !important; }
+.w-lock { border-radius: 14px !important; }
 
-/* ---------- Tabs & top buttons ---------- */
+/* ---------- Tabs & top buttons: flat stone, brass when active ---------- */
 .tab-pill {
-  background: rgba(255, 255, 255, 0.09) !important;
-  color: #ffe9c9 !important;
-  border: 1px solid rgba(255, 200, 140, 0.4) !important;
+  background: #3a352d !important;
+  color: var(--df-dim) !important;
+  border: 1px solid var(--df-line) !important;
   border-radius: 999px !important;
   font-weight: 800 !important;
   padding: 5px 12px !important;
-  transition: transform 0.12s ease, background 0.12s ease, box-shadow 0.12s ease !important;
+  transition: transform 0.12s ease, background-color 0.12s ease, color 0.12s ease !important;
 }
 .tab-pill.active {
-  background: linear-gradient(135deg, #ffb35c, #ff8a5c) !important;
-  color: #4a2410 !important;
-  border-color: rgba(255, 255, 255, 0.6) !important;
-  box-shadow: 0 4px 14px rgba(255, 150, 80, 0.45) !important;
+  background: var(--df-brass) !important;
+  color: #2a2015 !important;
+  border-color: #c49a58 !important;
 }
 .tab-pill:active { transform: scale(0.94) !important; }
 
 .top-btn, .tp-btn {
-  background: linear-gradient(165deg, rgba(52, 40, 88, 0.9), rgba(24, 18, 46, 0.9)) !important;
-  color: #ffe9c9 !important;
-  border: 1px solid rgba(255, 200, 140, 0.5) !important;
+  background: #322d27 !important;
+  color: var(--df-cream) !important;
+  border: 1px solid var(--df-line) !important;
   border-radius: 999px !important;
-  box-shadow: 0 4px 12px rgba(10, 6, 26, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.15) !important;
+  box-shadow: 0 4px 12px rgba(22, 18, 13, 0.35), inset 0 1px 0 rgba(243, 234, 217, 0.07) !important;
   font-weight: 800 !important;
-  -webkit-backdrop-filter: blur(10px) saturate(1.4) !important;
-  backdrop-filter: blur(10px) saturate(1.4) !important;
-  transition: transform 0.12s ease, box-shadow 0.12s ease !important;
+  -webkit-backdrop-filter: blur(8px) saturate(0.85) !important;
+  backdrop-filter: blur(8px) saturate(0.85) !important;
+  transition: transform 0.12s ease, background-color 0.12s ease !important;
 }
 .top-btn:active, .tp-btn:active { transform: scale(0.92) !important; }
-.tp-btn.pressed { transform: scale(0.9) !important; box-shadow: 0 0 14px -2px #ffd166 !important; }
+.tp-btn.pressed { transform: scale(0.92) !important; background: #574d3d !important; border-color: var(--df-brass) !important; }
 
 select {
-  background: rgba(26, 18, 48, 0.9) !important;
-  color: #ffe9c9 !important;
-  border: 1px solid rgba(255, 200, 140, 0.5) !important;
+  background: var(--df-panel) !important;
+  color: var(--df-cream) !important;
+  border: 1px solid var(--df-line) !important;
   border-radius: 12px !important;
   font-weight: 700 !important;
 }
 
-/* ---------- Detonate: saturated coral-to-orange gradient ---------- */
+/* ---------- Detonate: solid clay, calm press, no glow pulse ---------- */
 .detonate-btn {
-  background: linear-gradient(135deg, #ff5e62, #ff9966) !important;
-  border: 2px solid rgba(255, 227, 179, 0.9) !important;
+  background: var(--df-clay) !important;
+  border: 2px solid #d8a17e !important;
   border-radius: 999px !important;
-  color: #fff8ec !important;
+  color: #fff3e6 !important;
   font-weight: 800 !important;
   letter-spacing: 0.12em !important;
-  text-shadow: 0 2px 0 rgba(140, 30, 20, 0.4) !important;
-  box-shadow: 0 8px 26px rgba(255, 110, 80, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
-  transition: transform 0.12s ease !important;
-  animation: detonatePulse 2.2s ease-in-out infinite !important;
+  box-shadow: 0 6px 18px rgba(22, 18, 13, 0.4), inset 0 1px 0 rgba(255, 246, 233, 0.25) !important;
+  transition: transform 0.12s ease, background-color 0.12s ease !important;
 }
-.detonate-btn:hover { transform: translate(-50%, -2px) scale(1.06) !important; }
-.detonate-btn:active { transform: translate(-50%, 2px) scale(0.97) !important; }
-@keyframes detonatePulse {
-  0%, 100% { box-shadow: 0 8px 26px rgba(255, 110, 80, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
-  50% { box-shadow: 0 8px 34px rgba(255, 110, 80, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.35); }
-}
+.detonate-btn:hover { transform: translate(-50%, -1px) !important; background: #c47554 !important; }
+.detonate-btn:active { transform: translate(-50%, 2px) scale(0.98) !important; }
 
 /* Dock "look at me" bounce after the first blast (preserve centering) */
 @keyframes dfDockBounce {
   0%, 100% { transform: translateX(-50%) translateY(0) scale(1); }
-  25% { transform: translateX(-50%) translateY(-12px) scale(1.03); }
-  55% { transform: translateX(-50%) translateY(0) scale(1.01); }
-  75% { transform: translateX(-50%) translateY(-6px) scale(1.015); }
+  25% { transform: translateX(-50%) translateY(-10px) scale(1.02); }
+  55% { transform: translateX(-50%) translateY(0) scale(1.005); }
+  75% { transform: translateX(-50%) translateY(-5px) scale(1.01); }
 }
 .bottom-dock.df-dock-bounce { animation: dfDockBounce 0.9s ease !important; }
 
 /* Threat warning (gentle) */
 @keyframes threatPulse {
   0%, 100% { opacity: 1; }
-  50% { opacity: 0.72; }
+  50% { opacity: 0.78; }
 }
 .threat-pill[data-level="4"], .threat-pill[data-level="5"] {
   animation: threatPulse 0.9s ease-in-out infinite !important;
 }
 
 /* Toast + cards entrance */
-.toast.show { animation: toastIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) !important; }
+.toast.show { animation: toastIn 0.3s ease !important; }
 @keyframes toastIn {
-  from { opacity: 0; transform: translate(-50%, 12px) scale(0.88); }
+  from { opacity: 0; transform: translate(-50%, 12px) scale(0.94); }
   to { opacity: 1; transform: translate(-50%, 0) scale(1); }
 }
-.shop-card, .cr-card { animation: cardIn 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) !important; }
+.shop-card, .cr-card { animation: cardIn 0.32s ease !important; }
 @keyframes cardIn {
-  from { opacity: 0; transform: scale(0.9) translateY(8px); }
+  from { opacity: 0; transform: scale(0.95) translateY(8px); }
   to { opacity: 1; transform: scale(1) translateY(0); }
 }
 
-/* Power slider — premium spectrum track */
+/* Power slider — plain clay track, ivory thumb */
 #power-slider {
   -webkit-appearance: none !important;
-  height: 8px !important;
-  border-radius: 4px !important;
-  background: linear-gradient(90deg, #5ee7ff, #b78bff 55%, #ff7a59) !important;
+  height: 6px !important;
+  border-radius: 3px !important;
+  background: #6b5f4e !important;
 }
 #power-slider::-webkit-slider-thumb {
   -webkit-appearance: none !important;
   width: 22px !important;
   height: 22px !important;
   border-radius: 50% !important;
-  background: #ffffff !important;
-  border: 3px solid #ff8a5c !important;
-  box-shadow: 0 3px 10px rgba(255, 138, 92, 0.6) !important;
+  background: var(--df-cream) !important;
+  border: 3px solid #8a7a63 !important;
+  box-shadow: 0 3px 8px rgba(22, 18, 13, 0.4) !important;
   cursor: pointer !important;
 }
 
@@ -187,30 +188,30 @@ select {
   to { transform: translateX(0); opacity: 1; }
 }
 .maps-grid::-webkit-scrollbar { width: 6px; }
-.maps-grid::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.06); border-radius: 3px; }
-.maps-grid::-webkit-scrollbar-thumb { background: rgba(255, 200, 140, 0.45); border-radius: 3px; }
-.map-tile { transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease !important; }
+.maps-grid::-webkit-scrollbar-track { background: rgba(243, 234, 217, 0.05); border-radius: 3px; }
+.maps-grid::-webkit-scrollbar-thumb { background: #6b5f4e; border-radius: 3px; }
+.map-tile { transition: transform 0.16s ease, border-color 0.16s ease !important; }
 .map-tile:hover {
-  transform: translateY(-3px) scale(1.02) !important;
-  box-shadow: 0 8px 20px rgba(10, 6, 26, 0.5), 0 0 16px -4px #ffb35c !important;
+  transform: translateY(-2px) !important;
+  border-color: var(--df-brass) !important;
 }
 
 /* Focus + touch feedback */
 button:focus-visible, select:focus-visible {
-  outline: 3px solid #ffd166 !important;
+  outline: 3px solid var(--df-brass) !important;
   outline-offset: 2px !important;
 }
 
-/* Small screens: keep the glass look, drop the expensive blur radius */
+/* Small screens: keep the frosted matte look, drop the blur radius */
 @media (max-width: 760px) {
   .bottom-dock, .shop-card, .stats-drawer, .challenge-bar, .daily-bar,
   .brand-chip, .threat-pill, .top-btn, .tp-btn {
-    -webkit-backdrop-filter: blur(7px) saturate(1.25) !important;
-    backdrop-filter: blur(7px) saturate(1.25) !important;
+    -webkit-backdrop-filter: blur(6px) saturate(0.85) !important;
+    backdrop-filter: blur(6px) saturate(0.85) !important;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .detonate-btn, .threat-pill[data-level="4"], .threat-pill[data-level="5"],
+  .threat-pill[data-level="4"], .threat-pill[data-level="5"],
   .bottom-dock.df-dock-bounce, .w-card.active { animation: none !important; }
 }

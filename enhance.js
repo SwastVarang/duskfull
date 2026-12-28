@@ -28,21 +28,21 @@
   const CIV_COUNT = 22;
   const EMBER_COUNT = 34;
   const MAX_BLASTS = 10;
-  const CONFETTI_COLORS = ['#ff5e8a', '#ffb35c', '#5ee7ff', '#b78bff', '#7be495', '#ffcf5c', '#ff7a59', '#ffffff'];
+  const CONFETTI_COLORS = ['#d98a68', '#e5c07b', '#8fa3b8', '#a8b89a', '#c99fa3', '#efe3c8', '#b5543f', '#d9c9a3'];
   const MILESTONES = [
-    { pct: 15, word: 'WOW!', color: '#ffb35c' },
-    { pct: 35, word: 'AMAZING!', color: '#7fd1c0' },
-    { pct: 55, word: 'SUPER!', color: '#f28bb4' },
-    { pct: 75, word: 'INCREDIBLE!', color: '#ffcf5c' },
-    { pct: 90, word: 'SO CLOSE!', color: '#8fc6e8' },
-    { pct: 100, word: 'YOU DID IT!', color: '#ffb35c' }
+    { pct: 15, word: 'WOW!', color: '#d99a68' },
+    { pct: 35, word: 'AMAZING!', color: '#a8b89a' },
+    { pct: 55, word: 'SUPER!', color: '#d3a0a0' },
+    { pct: 75, word: 'INCREDIBLE!', color: '#e0c084' },
+    { pct: 90, word: 'SO CLOSE!', color: '#93a9c4' },
+    { pct: 100, word: 'YOU DID IT!', color: '#d99a68' }
   ];
 
   const SHIRT_COLORS = [
-    '#ff9468', '#ffd166', '#6ec6ff', '#7bd88f', '#c79bff',
-    '#ff9bb3', '#5fd6c8', '#ffe08a', '#ff7a66', '#9ad0ff', '#f6a04d'
+    '#d98a68', '#e0c084', '#7d9bb3', '#93a87e', '#b08bb0',
+    '#d3a0a0', '#7fb3a8', '#e6d3a3', '#cc7a63', '#93a9c4', '#d9a05f'
   ];
-  const PANTS_COLORS = ['#2a2338', '#33283f', '#232a42', '#2f2a3a', '#1f2638'];
+  const PANTS_COLORS = ['#33302b', '#3a332b', '#2b3038', '#38312a', '#26221f'];
   const HAIR_COLORS = ['#2a1a14', '#4a2c1c', '#1b1b26', '#6b4a2a', '#d9b380', '#a24a2a', '#101018'];
   const SKIN_COLORS = ['#f2c49b', '#d9a074', '#b97b52', '#8a5a3c', '#ffd9b8', '#e8b088'];
 
@@ -133,7 +133,7 @@
         x: x, y: y,
         r1: Math.min(520, r * 1.6),
         age: 0, life: 0.45,
-        color: meta.nuclear ? '#ffd94d' : meta.electric ? '#aee6ff' : meta.big ? '#ffb35c' : '#fff3dc'
+        color: meta.nuclear ? '#ffd94d' : meta.electric ? '#aee6ff' : meta.big ? '#d9a960' : '#fff3dc'
       });
       if (state.rings.length > 8) state.rings.shift();
     }
@@ -239,38 +239,38 @@
     style.textContent = [
       '#df-hint{position:fixed;left:50%;top:max(54px,calc(env(safe-area-inset-top,0px) + 48px));transform:translate(-50%,-6px);z-index:18;pointer-events:none;',
       'display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px);padding:8px 16px;border-radius:999px;',
-      'background:linear-gradient(180deg,rgba(26,16,44,.88),rgba(14,9,26,.9));border:1px solid rgba(255,205,140,.34);',
-      'box-shadow:0 10px 34px rgba(0,0,0,.45),0 0 28px -12px rgba(255,160,90,.55);',
-      'color:#f8efe6;font-size:12px;font-weight:700;letter-spacing:.02em;white-space:nowrap;',
+      'background:rgba(40,35,30,.93);border:1px solid rgba(214,196,166,.35);',
+      'box-shadow:0 10px 28px rgba(24,19,14,.45);',
+      'color:#f3ead9;font-size:12px;font-weight:700;letter-spacing:.02em;white-space:nowrap;',
       'opacity:0;transition:opacity .45s ease,transform .45s cubic-bezier(.2,.8,.2,1);font-family:inherit}',
       '#df-hint.show{opacity:1;transform:translate(-50%,0)}',
-      '#df-hint .df-dot{width:8px;height:8px;border-radius:50%;background:#ffb15c;box-shadow:0 0 10px #ff9d52,0 0 20px rgba(255,140,70,.7);flex:0 0 auto;animation:dfDot 1.4s ease-in-out infinite}',
-      '#df-hint b{color:#ffe2ab;font-weight:800}',
+      '#df-hint .df-dot{width:8px;height:8px;border-radius:50%;background:#d9a960;flex:0 0 auto;animation:dfDot 1.4s ease-in-out infinite}',
+      '#df-hint b{color:#ecdcbd;font-weight:800}',
       '#df-hint .df-sep{opacity:.35}',
       '@keyframes dfDot{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.62);opacity:.55}}',
       '#df-alarm{position:fixed;left:max(10px,env(safe-area-inset-left,0px));top:max(54px,calc(env(safe-area-inset-top,0px) + 48px));z-index:18;pointer-events:none;',
       'display:flex;align-items:center;gap:7px;padding:5px 12px 5px 10px;border-radius:999px;',
-      'background:rgba(44,9,14,.82);border:1px solid rgba(255,96,76,.55);color:#ffc0b3;',
+      'background:rgba(52,34,30,.92);border:1px solid rgba(217,169,116,.45);color:#ecd9c4;',
       'font-size:10px;font-weight:800;letter-spacing:.11em;text-transform:uppercase;',
-      'box-shadow:0 6px 22px rgba(0,0,0,.4),0 0 22px -8px rgba(255,70,50,.65);',
+      'box-shadow:0 6px 20px rgba(24,19,14,.4);',
       'opacity:0;transform:translateY(-4px);transition:opacity .35s ease,transform .35s ease}',
       '#df-alarm.show{opacity:1;transform:translateY(0)}',
-      '#df-alarm .df-alm-dot{width:7px;height:7px;border-radius:50%;background:#ff5a44;box-shadow:0 0 9px #ff4b36;animation:dfAlm .7s steps(2,start) infinite}',
+      '#df-alarm .df-alm-dot{width:7px;height:7px;border-radius:50%;background:#d97b5c;animation:dfAlm .7s steps(2,start) infinite}',
       '@keyframes dfAlm{0%{opacity:1}100%{opacity:.25}}',
       '@media (max-width:700px){#df-hint{font-size:11px;padding:7px 12px;gap:7px;top:max(50px,calc(env(safe-area-inset-top,0px) + 44px))}#df-hint .df-long{display:none}#df-alarm{font-size:9px;padding:4px 9px 4px 8px;top:max(52px,calc(env(safe-area-inset-top,0px) + 46px))}}',
       '@media (prefers-reduced-motion:reduce){#df-hint .df-dot,#df-alarm .df-alm-dot{animation:none}}',
       '#df-tapcue{position:fixed;left:50%;top:41%;transform:translate(-50%,-50%);z-index:19;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:8px;opacity:0;transition:opacity .35s ease}',
       '#df-tapcue.show{opacity:1}',
-      '#df-tapcue .df-tap-word{background:#ffd166;border:3px solid #8a5a3b;border-radius:999px;color:#6b3a1f;font-size:clamp(22px,5vw,32px);font-weight:800;letter-spacing:.04em;line-height:1;padding:7px 22px 9px;transform:rotate(-3deg);box-shadow:0 5px 0 rgba(90,58,44,.55);animation:dfTapBob .9s ease-in-out infinite alternate}',
+      '#df-tapcue .df-tap-word{background:#efe3c8;border:3px solid #6b5138;border-radius:999px;color:#4a3826;font-size:clamp(22px,5vw,32px);font-weight:800;letter-spacing:.04em;line-height:1;padding:7px 22px 9px;transform:rotate(-3deg);box-shadow:0 5px 0 rgba(74,56,38,.5);animation:dfTapBob .9s ease-in-out infinite alternate}',
       '#df-tapcue .df-tap-core{position:relative;width:104px;height:104px;display:grid;place-items:center}',
-      '#df-tapcue .df-tap-pad{width:82px;height:82px;border-radius:50%;background:#fff6e9;border:4px solid #ff7a59;box-shadow:0 6px 0 rgba(160,60,35,.45);display:grid;place-items:center}',
-      '#df-tapcue .df-ring{position:absolute;inset:6px;border:4px solid rgba(255,122,89,.8);border-radius:50%;animation:dfRing 1.4s ease-out infinite}',
+      '#df-tapcue .df-tap-pad{width:82px;height:82px;border-radius:50%;background:#f7efe0;border:4px solid #bc6a4b;box-shadow:0 6px 0 rgba(120,70,45,.4);display:grid;place-items:center}',
+      '#df-tapcue .df-ring{position:absolute;inset:6px;border:4px solid rgba(217,169,116,.75);border-radius:50%;animation:dfRing 1.4s ease-out infinite}',
       '#df-tapcue .df-ring2{animation-delay:.7s}',
       '#df-tapcue .df-tap-arrow{animation:dfTapArrow .8s ease-in-out infinite alternate}',
       '@keyframes dfRing{0%{transform:scale(.6);opacity:0}25%{opacity:.9}100%{transform:scale(1.3);opacity:0}}',
       '@keyframes dfTapBob{from{transform:rotate(-3deg) translateY(0)}to{transform:rotate(-3deg) translateY(-6px)}}',
       '@keyframes dfTapArrow{from{transform:translateY(0)}to{transform:translateY(9px)}}',
-      '#df-wow{position:fixed;left:50%;top:16%;z-index:19;pointer-events:none;display:flex;align-items:center;gap:10px;padding:8px 30px 11px;border-radius:999px;background:var(--df-wow-c,#ffb35c);border:4px solid #fff6e9;box-shadow:0 14px 34px rgba(43,20,16,.4),inset 0 -6px 0 rgba(90,58,44,.18);color:#6b3a1f;font-size:clamp(27px,6.5vw,44px);font-weight:800;line-height:1;letter-spacing:.02em;white-space:nowrap;opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(-4deg)}',
+      '#df-wow{position:fixed;left:50%;top:16%;z-index:19;pointer-events:none;display:flex;align-items:center;gap:10px;padding:8px 30px 11px;border-radius:999px;background:var(--df-wow-c,#d9a960);border:4px solid #f7efe0;box-shadow:0 14px 34px rgba(30,24,18,.4),inset 0 -6px 0 rgba(74,56,38,.15);color:#43331f;font-size:clamp(27px,6.5vw,44px);font-weight:800;line-height:1;letter-spacing:.02em;white-space:nowrap;opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(-4deg)}',
       '#df-wow.show{animation:dfWowPop 1.9s cubic-bezier(.2,.9,.3,1.15) forwards}',
       '#df-wow .df-wow-star{flex:0 0 auto;animation:dfStarSpin 5s linear infinite}',
       '@keyframes dfWowPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-10deg)}16%{opacity:1;transform:translate(-50%,-50%) scale(1.14) rotate(2deg)}27%{transform:translate(-50%,-50%) scale(1) rotate(-3deg)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-62%) scale(.92) rotate(-3deg)}}',
@@ -306,12 +306,12 @@
       '<div class="df-tap-core">' +
       '<span class="df-ring"></span><span class="df-ring df-ring2"></span>' +
       '<div class="df-tap-pad"><svg width="52" height="52" viewBox="0 0 48 48" aria-hidden="true">' +
-      '<circle cx="24" cy="24" r="15" fill="none" stroke="#ff7a59" stroke-width="3" stroke-dasharray="5 6" stroke-linecap="round"/>' +
-      '<circle cx="24" cy="24" r="7.5" fill="#ff7a59"/>' +
-      '<path d="M24 4v5M24 39v5M4 24h5M39 24h5" stroke="#ffb35c" stroke-width="3.5" stroke-linecap="round"/>' +
+      '<circle cx="24" cy="24" r="15" fill="none" stroke="#bc6a4b" stroke-width="3" stroke-dasharray="5 6" stroke-linecap="round"/>' +
+      '<circle cx="24" cy="24" r="7.5" fill="#bc6a4b"/>' +
+      '<path d="M24 4v5M24 39v5M4 24h5M39 24h5" stroke="#d9a960" stroke-width="3.5" stroke-linecap="round"/>' +
       '</svg></div></div>' +
       '<svg class="df-tap-arrow" width="44" height="28" viewBox="0 0 40 26" aria-hidden="true">' +
-      '<path d="M4 4h32l-16 18z" fill="#ffb35c" stroke="#8a5a3b" stroke-width="3" stroke-linejoin="round"/></svg>';
+      '<path d="M4 4h32l-16 18z" fill="#d9a960" stroke="#6b5138" stroke-width="3" stroke-linejoin="round"/></svg>';
     appEl.appendChild(tapcueEl);
 
     wowEl = document.createElement('div');
@@ -319,7 +319,7 @@
     wowEl.setAttribute('aria-hidden', 'true');
     wowEl.innerHTML =
       '<svg class="df-wow-star" width="34" height="34" viewBox="0 0 24 24" aria-hidden="true">' +
-      '<path d="M12 1.8l3.1 6.7 7.3.8-5.4 5 1.4 7.2L12 17.9l-6.4 3.6L7 14.3 1.6 9.3l7.3-.8z" fill="#fff6e9" stroke="#8a5a3b" stroke-width="1.2" stroke-linejoin="round"/></svg>' +
+      '<path d="M12 1.8l3.1 6.7 7.3.8-5.4 5 1.4 7.2L12 17.9l-6.4 3.6L7 14.3 1.6 9.3l7.3-.8z" fill="#f7efe0" stroke="#6b5138" stroke-width="1.2" stroke-linejoin="round"/></svg>' +
       '<span id="df-wow-word">WOW!</span>';
     appEl.appendChild(wowEl);
     wowWordEl = wowEl.querySelector('#df-wow-word');
